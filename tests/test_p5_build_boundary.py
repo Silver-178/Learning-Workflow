@@ -141,9 +141,11 @@ def test_the_identity_marker_is_checked_for_links_before_it_is_read(tmp_path):
     outside.mkdir()
     (outside / "SKILL.md").write_text("---\nname: learning-workflow\n---\n", encoding="utf-8")
 
-    result = subprocess.run(["cmd", "/c", "mklink", "/J", str(root / "SKILL.md"), str(outside)],
-                            capture_output=True, text=True)
-    made = result.returncode == 0 and (root / "SKILL.md").exists()
+    made = False
+    if sys.platform == "win32":
+        result = subprocess.run(["cmd", "/c", "mklink", "/J", str(root / "SKILL.md"), str(outside)],
+                                capture_output=True)
+        made = result.returncode == 0 and (root / "SKILL.md").exists()
     if not made:
         try:
             os.symlink(outside / "SKILL.md", root / "SKILL.md")

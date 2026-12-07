@@ -153,9 +153,10 @@ def test_a_link_in_the_tree_is_refused(tmp_path):
     (outside / "x").write_text("x", encoding="utf-8")
     link = root / "linked_dir"
     made = False
-    result = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(outside)],
-                            capture_output=True, text=True)
-    made = result.returncode == 0 and link.exists()
+    if sys.platform == "win32":
+        result = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(outside)],
+                                capture_output=True)
+        made = result.returncode == 0 and link.exists()
     if not made:
         try:
             import os

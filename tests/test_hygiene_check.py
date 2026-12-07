@@ -96,10 +96,20 @@ def test_a_link_fails(tmp_path):
     root = tree(tmp_path)
     outside = tmp_path / "outside"
     outside.mkdir()
-    result = subprocess.run(["cmd", "/c", "mklink", "/J", str(root / "linked"), str(outside)],
-                            capture_output=True, text=True)
-    if result.returncode != 0:
-        pytest.skip("junction creation is not permitted on this host")
+    link = root / "linked"
+    made = False
+    if sys.platform == "win32":
+        result = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(outside)],
+                                capture_output=True)
+        made = result.returncode == 0 and link.exists()
+    if not made:
+        try:
+            link.symlink_to(outside, target_is_directory=True)
+            made = True
+        except (OSError, NotImplementedError):
+            made = False
+    if not made:
+        pytest.skip("link creation is not permitted on this host")
     report = scan(root)
     assert report["verdict"] == "FAIL"
     assert any(item["kind"] == "link" for item in report["findings"])

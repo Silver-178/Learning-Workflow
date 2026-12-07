@@ -93,15 +93,31 @@ def test_local_path_returns_project_local_file(tmp_path):
     assert resolved.is_relative_to(tmp_path.resolve())
 
 
-def test_runtime_memory_path_is_git_ignored():
+def test_runtime_memory_path_is_git_ignored(tmp_path):
     git = shutil.which("git")
     if not git:
         pytest.skip("git not available")
+    # Verify the shipped ignore rules even in an extracted, Git-free release.
+    # A synthetic repo avoids altering the installed copy or using global rules.
+    fixture = tmp_path / "repo"
+    fixture.mkdir()
+    shutil.copyfile(ROOT / ".gitignore", fixture / ".gitignore")
+    subprocess.run([git, "init", "-q"], cwd=fixture, check=True, capture_output=True)
+    empty_excludes = tmp_path / "empty-excludes"
+    empty_excludes.write_text("", encoding="utf-8")
     result = subprocess.run(
-        [git, "check-ignore", "-q", "memory/local/PROFILE.md"],
-        cwd=ROOT, capture_output=True, text=True,
+        [git, "-c", f"core.excludesFile={empty_excludes}", "check-ignore", "-v",
+         "memory/local/PROFILE.md"],
+        cwd=fixture, capture_output=True, text=True, encoding="utf-8",
     )
-    assert result.returncode == 0, "memory/local/ must be git-ignored so learner memory never becomes tracked"
+    assert result.returncode == 0, "shipped memory/local/ must be git-ignored"
+    assert result.stdout.startswith(".gitignore:"), result.stdout
+    if (ROOT / ".git").exists():
+        result = subprocess.run(
+            [git, "check-ignore", "-q", "memory/local/PROFILE.md"],
+            cwd=ROOT, capture_output=True,
+        )
+        assert result.returncode == 0, "checkout memory/local/ must remain git-ignored"
 
 
 def test_doctor_and_docs_point_at_templates():
