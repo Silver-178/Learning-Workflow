@@ -1,8 +1,24 @@
 ﻿# Learning Workflow
 
-A local, model-agnostic study workflow for courses, exams and programming
-practice. It is a **Skill package** — a folder of teaching rules plus small
-deterministic scripts — not a hosted service and not a chatbot.
+**Beyond answers. Built for structured learning.**
+
+Learning Workflow is an open-source, local-first learning workflow for AI agents.
+It helps you plan what to learn, study systematically, assess your own understanding
+and return to earlier material over time. It is a **Skill package** — a folder of
+teaching rules plus small deterministic scripts — not a hosted service or a chatbot.
+
+## Who is it for?
+
+| Learner | How the workflow helps |
+|---|---|
+| High school and university students | Learn school subjects and university courses using your textbooks, lecture notes and course objectives. |
+| Independent learners exploring another discipline | Use an AI agent as a curriculum designer, tutor and assessor; build a learning path from foundations to more advanced topics. |
+| Candidates preparing for external examinations and professional assessments | Bring reliable syllabuses, textbooks, question banks and answer keys to organise preparation, practise and revisit mistakes. |
+| Programming beginners | Start from zero with a structured learning plan, explanations, incremental coding practice and assessment. The shipped exercises focus on Python. |
+
+The aim is independent understanding, not having an agent do the learning for you.
+The workflow structures learning and records evidence; it does not guarantee correct
+AI answers, exam results or learning gains.
 
 **Three things it does that a prompt alone does not:**
 
@@ -102,8 +118,8 @@ LICENSES/             third-party notices and licence texts
 | Windows + Python 3.12 | same | not run (no interpreter available here) |
 | Linux, macOS + 3.12 / 3.13 | `install.sh` path | not run (no host available) |
 
-The CI configuration in `.github/workflows/ci.yml` covers the full matrix; it
-has **not** been executed anywhere yet. See
+The CI configuration in `.github/workflows/ci.yml` covers the full matrix.
+Cross-platform verification is not yet complete; inspect the actual CI runs for current status. See
 [docs/platform-compatibility.md](docs/platform-compatibility.md) for the exact
 evidence and the CI proposal.
 

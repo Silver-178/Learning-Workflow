@@ -85,9 +85,10 @@ def test_documents_contain_no_absolute_or_personal_paths():
         assert not pattern.search(text), f"{rel} contains an absolute path"
 
 
-def test_ci_workflow_is_config_ready_but_not_claiming_a_run():
+def test_ci_workflow_reflects_remote_ci_enabled():
     text = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-    assert "CONFIG_READY / NOT_RUN" in text
+    assert "remote CI is enabled" in text
+    assert "CONFIG_READY / NOT_RUN" not in text
     assert "windows-latest" in text and "ubuntu-latest" in text and "macos-latest" in text
     assert '"3.12"' in text and '"3.13"' in text
     # POSIX venv paths must not be used unconditionally on Windows

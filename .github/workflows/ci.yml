@@ -1,8 +1,7 @@
 name: CI
 
-# Status: CONFIG_READY / NOT_RUN.
-# This workflow has never executed on GitHub: no remote repository exists and
-# creating one requires explicit authorisation. Do not cite a green run.
+# Status: remote CI is enabled. Inspect the latest GitHub Actions run and
+# individual job conclusions; this comment is not a substitute for CI evidence.
 #
 # ACTION PINNING
 # Both actions are pinned to a full commit SHA, resolved with git ls-remote
@@ -96,9 +95,13 @@ jobs:
             python: "3.13"
           - os: macos-latest
             python: "3.13"
-    env:
-      TARGET: ${{ runner.temp }}/学习 资料/workflow
     steps:
+      - name: Set lifecycle target
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf 'TARGET=%s\n' "$RUNNER_TEMP/学习 资料/workflow" >> "$GITHUB_ENV"
+
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false

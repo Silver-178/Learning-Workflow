@@ -46,6 +46,14 @@ def test_lifecycle_covers_three_operating_systems():
     assert '"3.13"' in block
 
 
+def test_runner_temp_is_resolved_at_step_runtime():
+    block = job_block("lifecycle")
+    assert "${{ runner.temp }}" not in block, "runner context is unavailable in job-level env"
+    assert "RUNNER_TEMP/学习 资料/workflow" in block
+    assert "$GITHUB_ENV" in block
+    assert block.index("Set lifecycle target") < block.index("zipfile -e")
+
+
 def test_lifecycle_checks_data_survival_both_times():
     block = job_block("lifecycle")
     assert block.count('= "KEEP"') >= 3, "data and memory survival must be asserted after re-install and after uninstall"
@@ -106,8 +114,10 @@ def test_permissions_are_minimal():
     assert "secrets." not in TEXT
 
 
-def test_the_workflow_states_that_it_has_not_run():
-    assert "CONFIG_READY / NOT_RUN" in TEXT
+def test_the_workflow_status_comment_reflects_remote_ci():
+    assert "remote CI is enabled" in TEXT
+    assert "latest GitHub Actions run" in TEXT
+    assert "CONFIG_READY / NOT_RUN" not in TEXT
 
 
 def test_the_workflow_parses_as_yaml():
