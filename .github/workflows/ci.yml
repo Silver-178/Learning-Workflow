@@ -1,0 +1,271 @@
+name: CI
+
+# Status: CONFIG_READY / NOT_RUN.
+# This workflow has never executed on GitHub: no remote repository exists and
+# creating one requires explicit authorisation. Do not cite a green run.
+#
+# ACTION PINNING
+# Both actions are pinned to a full commit SHA, resolved with git ls-remote
+# and confirmed to be commit objects (not tag objects) by fetching them into a
+# throwaway repository. The tag is kept in a comment. To re-verify:
+#
+#     git ls-remote https://github.com/actions/checkout refs/tags/v4
+#     git ls-remote https://github.com/actions/setup-python refs/tags/v5
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+  PYTHONDONTWRITEBYTECODE: "1"
+  PYTHONUTF8: "1"
+  PYTHONIOENCODING: "utf-8"
+
+jobs:
+  test:
+    name: test / ${{ matrix.os }} / ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        python: ["3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Create environment and install locks
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            PYTHON=python ; VENV=.venv/Scripts/python.exe
+          else
+            PYTHON=python3 ; VENV=.venv/bin/python
+          fi
+          "$PYTHON" -m venv .venv
+          "$VENV" -m pip install --disable-pip-version-check -r requirements.lock
+          "$VENV" -m pip install --disable-pip-version-check -r requirements-dev.lock
+
+      - name: Version floor
+        shell: bash
+        run: |
+          set -euo pipefail
+          PY=.venv/bin/python
+          [ "$RUNNER_OS" = "Windows" ] && PY=.venv/Scripts/python.exe
+          "$PY" -B scripts/version_floor.py
+
+      - name: Full runtime suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          PY=.venv/bin/python
+          [ "$RUNNER_OS" = "Windows" ] && PY=.venv/Scripts/python.exe
+          "$PY" -B -m pytest -q tests -p no:cacheprovider --basetemp "$RUNNER_TEMP/pytest"
+
+      - name: Dependency and environment check
+        shell: bash
+        run: |
+          set -euo pipefail
+          PY=.venv/bin/python
+          [ "$RUNNER_OS" = "Windows" ] && PY=.venv/Scripts/python.exe
+          "$PY" -m pip check
+          "$PY" -B scripts/doctor.py
+
+  lifecycle:
+    name: lifecycle / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        include:
+          - os: windows-latest
+            python: "3.13"
+          - os: ubuntu-latest
+            python: "3.13"
+          - os: macos-latest
+            python: "3.13"
+    env:
+      TARGET: ${{ runner.temp }}/学习 资料/workflow
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Archive the source commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git archive --format=zip HEAD -o "$RUNNER_TEMP/src.zip"
+          test -s "$RUNNER_TEMP/src.zip"
+
+      - name: Extract into a path with a space and a non-ASCII name
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf "$TARGET"
+          mkdir -p "$TARGET"
+          # python -m zipfile is used because unzip is not guaranteed on Windows.
+          python -m zipfile -e "$RUNNER_TEMP/src.zip" "$TARGET"
+          test -f "$TARGET/SKILL.md"
+          test -f "$TARGET/install.sh"
+          test -f "$TARGET/install.ps1"
+
+      - name: Clean install
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$TARGET"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            powershell -ExecutionPolicy Bypass -File ./install.ps1
+          else
+            bash ./install.sh
+          fi
+
+      - name: Seed learner data and memory
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$TARGET/data/professional/demo" "$TARGET/memory/local"
+          printf 'KEEP' > "$TARGET/data/professional/demo/study.sqlite3"
+          printf 'KEEP' > "$TARGET/memory/local/PROFILE.md"
+
+      - name: Re-install and require both to survive
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$TARGET"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            powershell -ExecutionPolicy Bypass -File ./install.ps1
+          else
+            bash ./install.sh
+          fi
+          test "$(cat "$TARGET/data/professional/demo/study.sqlite3")" = "KEEP"
+          test "$(cat "$TARGET/memory/local/PROFILE.md")" = "KEEP"
+
+      - name: Uninstall with a system interpreter, then re-install
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$TARGET"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            python -B scripts/maintenance.py apply
+            test ! -d .venv
+            test "$(cat "$TARGET/memory/local/PROFILE.md")" = "KEEP"
+            powershell -ExecutionPolicy Bypass -File ./install.ps1
+          else
+            python3 -B scripts/maintenance.py apply
+            test ! -d .venv
+            test "$(cat "$TARGET/memory/local/PROFILE.md")" = "KEEP"
+            bash ./install.sh
+          fi
+          test "$(cat "$TARGET/data/professional/demo/study.sqlite3")" = "KEEP"
+
+      - name: Both examples run in the installed copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$TARGET"
+          PY=.venv/bin/python
+          [ "$RUNNER_OS" = "Windows" ] && PY=.venv/Scripts/python.exe
+          "$PY" -B examples/professional-course/run.py
+          "$PY" -B examples/programming-course/run.py
+
+  artifact:
+    name: artifact / build, then verify with the shipped verifier
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: Build twice and require identical bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv .venv
+          .venv/bin/python -m pip install --disable-pip-version-check -r requirements.lock
+          python3 -B scripts/build_release.py --version v1.0.0-beta.1 --out dist/a
+          python3 -B scripts/build_release.py --version v1.0.0-beta.1 --out dist/b
+          A=$(sha256sum dist/a/*.zip | cut -d' ' -f1)
+          B=$(sha256sum dist/b/*.zip | cut -d' ' -f1)
+          test "$A" = "$B"
+          echo "artifact sha256: $A"
+
+      - name: Verify the built zip with the shipped verifier, no repository present
+        shell: bash
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/scan"
+          rm -rf "$STAGE" ; mkdir -p "$STAGE"
+          python3 -m zipfile -e dist/a/learning-workflow-v1.0.0-beta.1.zip "$STAGE"
+          test ! -d "$STAGE/.git"
+          python3 -B scripts/verify_release.py "$STAGE" \
+            --manifest dist/a/learning-workflow-v1.0.0-beta.1.manifest.json
+
+      - name: Prove the verifiers reject a tampered artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The earlier version of this step edited requirements.lock in the worktree
+          # while the archive stayed intact, so a PASS was the correct answer and CI
+          # would have failed for the wrong reason. The self-test rebuilds the zip and
+          # flips one byte inside one entry, then requires both verifiers to refuse it.
+          python3 -B scripts/selftest_artifact.py \
+            dist/a/learning-workflow-v1.0.0-beta.1.zip \
+            dist/a/learning-workflow-v1.0.0-beta.1.manifest.json --json
+
+  hygiene:
+    name: hygiene / shipped check, failures are fatal
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - name: Repository hygiene
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B scripts/hygiene_check.py . --json > "$RUNNER_TEMP/hygiene.json"
+          python3 -c "import json,sys; d=json.load(open('$RUNNER_TEMP/hygiene.json')); sys.exit(0 if d['verdict']=='PASS' else 1)"
+
+  dependencies:
+    name: dependencies / advisory scan
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+      - name: pip-audit in an isolated environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/audit-venv"
+          "$RUNNER_TEMP/audit-venv/bin/python" -m pip install --disable-pip-version-check pip-audit
+          "$RUNNER_TEMP/audit-venv/bin/python" -m pip_audit -r requirements.lock --progress-spinner off
+          "$RUNNER_TEMP/audit-venv/bin/python" -m pip_audit -r requirements-dev.lock --progress-spinner off

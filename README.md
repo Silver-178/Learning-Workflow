@@ -1,0 +1,165 @@
+﻿# Learning Workflow
+
+A local, model-agnostic study workflow for courses, exams and programming
+practice. It is a **Skill package** — a folder of teaching rules plus small
+deterministic scripts — not a hosted service and not a chatbot.
+
+**Three things it does that a prompt alone does not:**
+
+1. **Two learning tracks, one contract.** `professional-study` for course
+   material and exam prep, `programming-study` for code practice. They share a
+   single teaching sequence and are mutually exclusive, so a session never
+   blunders between them.
+2. **State you can trust.** One SQLite database per course, FSRS spaced review,
+   questions frozen before you answer them, and a session you can resume in a
+   new process. The record is built from your actual attempts, never from a
+   model's impression of them.
+3. **Agent-neutral.** The same core works in any client that can read files.
+   Per-client notes live in [`adapters/`](adapters/README.md); none of them is
+   claimed to install the skill automatically.
+
+## Quick start
+
+Requirements: **Python 3.12 or 3.13**. No administrator rights, no global
+packages, no network service.
+
+```bash
+# Windows
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+
+# macOS / Linux
+bash ./install.sh
+```
+
+The installer creates a project-local `.venv`, installs the pinned
+dependencies, runs the test suite and then the environment doctor. Paths with
+spaces or non-ASCII characters are supported.
+
+Then load the root [`SKILL.md`](SKILL.md) in your client, and ask for one
+workflow explicitly:
+
+> "Teach me this chapter — professional study."
+
+For a runnable end-to-end demonstration with no model and no network:
+
+```bash
+python examples/professional-course/run.py
+python examples/programming-course/run.py
+```
+
+Both write only to a temporary directory and print a summary. They prove the
+state machine runs; they are not evidence of learning outcomes.
+
+## What a session looks like
+
+1. `report` then `plan` restore where you stopped.
+2. You get explanation, or recall, or an assessment — chosen from your evidence.
+3. Before an assessment, the question and its criteria are frozen.
+4. You answer. Only then is it graded, against the frozen criteria.
+5. A mistake becomes a diagnosis, a smaller hint, a new variant, and a delayed
+   re-check.
+6. The session ends with a receipt and the next concrete action.
+
+Pure explanation is a valid session. It does not manufacture an assessment
+record.
+
+## Repository layout
+
+```
+SKILL.md              single entry point for every client
+AGENTS.md             the rules the agent operates under
+adapters/             per-client setup notes (manual route only)
+references/           the two workflow modules
+shared/               teaching contract, routing, command reference
+scripts/              deterministic state, grading and maintenance
+data/                 your course state          (created at runtime, never tracked)
+memory/templates/     blank memory templates     (shipped, read-only)
+memory/local/         your own memory            (created at runtime, never tracked)
+examples/             two runnable examples
+docs/                 quickstart, architecture, platforms, troubleshooting
+resources/            sample practice exercises
+upstream/             vendored Exam Cram Coach runtime
+LICENSES/             third-party notices and licence texts
+```
+
+## Where your data lives
+
+| Path | Contents | In Git? |
+|---|---|---|
+| `data/` | course databases, caches, submissions, judge runs | never |
+| `memory/local/` | your profile and validated experience | never |
+| `memory/templates/` | blank read-only templates | yes |
+| `dist/` | local release builds | never |
+
+`data/` and `memory/local/` are created on first use and are listed in
+`.gitignore`, so a copy of this project never carries anyone's history.
+
+## Platform status
+
+| Platform | Behaviour | Status |
+|---|---|---|
+| Windows 11 + Python 3.13 | install, tests, doctor, both loops | **verified** |
+| Windows + Python 3.12 | same | not run (no interpreter available here) |
+| Linux, macOS + 3.12 / 3.13 | `install.sh` path | not run (no host available) |
+
+The CI configuration in `.github/workflows/ci.yml` covers the full matrix; it
+has **not** been executed anywhere yet. See
+[docs/platform-compatibility.md](docs/platform-compatibility.md) for the exact
+evidence and the CI proposal.
+
+## Update and uninstall
+
+- **Update:** replace the project files with a newer release, then re-run the
+  installer. `data/` and `memory/local/` are left untouched.
+- **Uninstall:** `python scripts/maintenance.py plan` shows what would be
+  removed. `apply` removes only the local environment and caches; your learning
+  data and memory stay where they are. Run it with a system Python, not the
+  project's own interpreter — the tool refuses otherwise rather than leaving a
+  half-deleted environment.
+
+## Safety and known limits
+
+- **Public pytest grading is not a sandbox.** It runs trusted practice tests only
+  after explicit authorisation, restricts environment variables and enforces a
+  timeout; it does not isolate the file system, network or child processes.
+- **Code needs your approval for that exact submission.** Execution requires
+  `--trusted-code` plus the `--consent` token printed for the submission. The
+  token binds the approval to those bytes. It is not a human signature and it
+  cannot stop a caller willing to compute it.
+- **These checks constrain this codebase, not your shell.** The path guard limits
+  what these scripts read, write and delete; it does not constrain arbitrary
+  commands run outside them.
+- **Formal hidden coding assessment is disabled** and fails closed until an
+  independent OS-level isolation boundary exists.
+- Model-based grading of free-form answers still needs real evidence and human
+  judgement.
+
+See [docs/troubleshooting.md](docs/troubleshooting.md) when something refuses to
+run, and [VERIFICATION.md](VERIFICATION.md) for what has actually been executed.
+
+## Documentation
+
+- [Quick start](docs/quickstart.md)
+- [Architecture](docs/architecture.md)
+- [Platform compatibility](docs/platform-compatibility.md)
+- [Troubleshooting](docs/troubleshooting.md)
+- [中文说明](README.zh-CN.md)
+
+## License
+
+Original code and documentation in this repository are **MIT**, © 2026 CyberSilver
+— see [`LICENSE`](LICENSE).
+
+The repository is mixed-licence:
+
+| Content | Licence |
+|---|---|
+| Original scripts, docs, tests, examples, installers | MIT |
+| Exam Cram Coach runtime (`upstream/exam-cram-coach/**`) | MIT, © 2026 ZeKaiNie |
+| Exercism exercises (`resources/exercism/**`) | MIT, © 2021 Exercism |
+| `shared/learning-core.md` (adapted educational material) | **CC BY-SA 4.0** |
+| Runtime dependencies | their own; installed, not bundled |
+
+`shared/learning-core.md` is not relicensed as MIT: it adapts CC BY-SA 4.0
+material and keeps that licence with attribution. The full per-file map is in
+[`LICENSES/THIRD_PARTY_NOTICES.md`](LICENSES/THIRD_PARTY_NOTICES.md).

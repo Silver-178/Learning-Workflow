@@ -1,0 +1,93 @@
+# ============================================================
+# Learning Workflow — repository ignore rules
+#
+# Two kinds of content live in this project:
+#   1. TEMPLATES that ship with the repo (tracked, must stay pristine).
+#   2. RUNTIME DATA produced by the learner on their own machine (never
+#      tracked).
+# Anything a learner creates while studying belongs to (2) and must never
+# be committed. tests/test_portable.py::test_memory_starts_empty_and_installation_local
+# and tests/test_portable.py::test_no_personal_legacy_data_shipped enforce the
+# template half of that boundary on every test run.
+# ============================================================
+
+# ---- 1. Runtime learning state (created by scripts/study.py) ----
+# Per-course study.sqlite3, public-test copies, judge runs, submissions,
+# artifacts. Generated at runtime; the repo ships no course data at all.
+/data/
+
+# Legacy quarantine and historical audit archives, if a learner migrates
+# their own old material in. Never part of the distribution.
+/quarantine/
+/audit/
+
+# This release-audit workspace is deliberately NOT published.
+# See .release-audit/P0-CLOSEOUT.md.
+/.release-audit/
+
+# ---- 2. Learner-local memory ----
+# memory/PROFILE.md, memory/ENVIRONMENT.json and memory/EXPERIENCE.md are
+# tracked EMPTY TEMPLATES. Anything a learner adds beside them is local only.
+/memory/local/
+/memory/*.user.*
+/memory/*.bak
+/memory/*~
+
+# ---- 3. Python environments and caches ----
+/.venv/
+/venv/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+junit*.xml
+report.xml
+
+# ---- 4. Secrets and local configuration ----
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.json
+credentials.json
+*.sqlite3
+*.sqlite3-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.db
+*.db-journal
+
+# ---- 5. Editor / OS noise ----
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ---- 6. Installer scratch ----
+/Learning-Workflow-Install-*/
+
+# ---- Engineering scaffolding (governance tooling, not part of the skill package) ----
+# specs/ (our own specification documents) is tracked; the Spec Kit engine and
+# its agent commands are machine tooling and are not distributed.
+/.specify/
+/.opencode/
+
+# Local release builds
+/dist/
+

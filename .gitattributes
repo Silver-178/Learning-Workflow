@@ -1,0 +1,6 @@
+# Byte-exact checkout: the release is verified by sha256, so Git must never
+# rewrite line endings or encodings on the way in or out.
+* -text
+*.png binary
+*.pdf binary
+*.zip binary

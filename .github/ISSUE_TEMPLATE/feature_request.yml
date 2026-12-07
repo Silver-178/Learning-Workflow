@@ -1,0 +1,37 @@
+name: Feature request
+description: Propose a capability, not a rewrite
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This project stays deliberately small. Proposals that add a harness, a
+        background service, a frontend, or a judging sandbox will be declined.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What can you not do today, in learner terms?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Smallest change that would fix it
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried instead
+    validations:
+      required: false
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Constraints
+      options:
+        - label: This does not require a new runtime dependency
+        - label: This does not put a client name into the teaching core
+        - label: This does not claim sandbox isolation
+        - label: This does not require learner data to enter Git

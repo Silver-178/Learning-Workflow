@@ -1,0 +1,85 @@
+# Architecture
+
+The package is deliberately small: markdown rules for the agent, Python for
+anything that must be deterministic, and one SQLite file per course.
+
+## Layers
+
+```
+client (any agent)
+   │  reads
+   ▼
+SKILL.md ──► references/{professional,programming}-study.md   ← one at a time
+   │              │
+   │              └──► shared/{learning-core,assessment-rules,runtime-guide}.md
+   ▼
+scripts/study.py  ── the only writer of learning state
+   ├── scripts/grade.py          frozen public-test execution
+   ├── scripts/course_context.py historical anchors (read-only)
+   ├── scripts/blueprint.py      lesson structure validation (pure)
+   ├── scripts/memory_store.py   template → memory/local/
+   ├── scripts/maintenance.py    safe uninstall
+   └── scripts/safe_paths.py     every filesystem boundary
+```
+
+Two of these matter more than the rest.
+
+**`study.py` is the single writer.** Concepts, questions and attempts live in
+one SQLite database per course. Nothing else may write them: not a skill file,
+not a client, not a helper script. Grading is derived from the frozen question
+and the stored attempt, so a report can always be recomputed from evidence.
+
+**`safe_paths.py` is the single boundary.** Every read, write, walk and delete
+resolves through it. It refuses drive roots, UNC roots, the user home and its
+ancestors, relative or missing roots, and any link in the path or its ancestry.
+Project identity is checked by the `SKILL.md` entry name plus the presence of
+the guard module, so "a folder with a scripts directory" is not accepted.
+
+## Why the agent cannot simply write the database
+
+Instruction-layer rules can be ignored by a model. The program layer cannot be
+argued with: an unknown schema version raises, a missing table raises, a frozen
+test whose hash changed raises, a submission without a matching consent token
+raises. When the two layers disagree, the program wins and the conflict is
+reported instead of worked around.
+
+## State model
+
+| Table | Holds |
+|---|---|
+| `concepts` | one row per knowledge point, with prerequisites |
+| `questions` | frozen prompts, sources, answers or rubrics, test hashes |
+| `attempts` | the learner's real submission, assistance level, grade |
+
+Everything else — mastery, mistake book, review queue, plan — is **derived** on
+read. There is no second copy of the truth to drift.
+
+FSRS scheduling lives in the same database. Delayed re-checks are scheduled, not
+simulated: a review that is not due cannot be marked done.
+
+## Execution boundary
+
+`grade.py` runs a frozen public test in a scratch directory with a filtered
+environment and a timeout. It is explicit that this is **not** a sandbox: no
+filesystem, network or process isolation. Formal hidden assessment therefore
+fails closed until a real OS-level boundary exists.
+
+## Historical anchors
+
+`course_context.py` lets a course resume from a verified historical point. The
+course declares its archive, anchor and curriculum; every hash is checked and
+the archive must live inside the course's own directory. What comes back is
+**historical evidence only** — it never rewrites mastery, and a newer attempt
+count cannot move the anchor.
+
+Hash integrity proves the archive is internally consistent and unchanged since
+the course config was written. It does not prove the records are authentic.
+
+## Determinism
+
+Same input, same output:
+
+- the release build sorts entries and pins zip timestamps, so two builds from one
+  commit produce identical bytes;
+- validation is pure where it can be (`blueprint.py`, `safe_paths.py`);
+- anything that touches state takes a bounded path and an explicit transaction.

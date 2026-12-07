@@ -1,0 +1,120 @@
+# Learning Workflow（中文说明）
+
+一个本地运行、与具体模型无关的学习工作流，用于专业课程、考试复习和编程练习。
+它是一个 **Skill 包**：一组教学规则加若干小型确定性脚本，不是云服务，也不是聊天机器人。
+
+**它做了三件单靠提示词做不到的事：**
+
+1. **双通道，同一套契约。** `professional-study` 面向课程与考试，
+   `programming-study` 面向代码练习。两者共享同一套教学顺序且互斥，一次只加载一个。
+2. **可以相信的状态。** 每门课一个 SQLite 库，FSRS 间隔复习，出题先冻结，
+   换一个进程仍能恢复。记录只来自你的真实作答，不来自模型的印象。
+3. **不绑定客户端。** 内核不出现任何客户端名称；各客户端的接入说明在
+   [`adapters/`](adapters/README.md)，且**均未声称可以自动安装**。
+
+## 快速开始
+
+要求：**Python 3.12 或 3.13**。不需要管理员权限，不装全局包，不常驻后台服务。
+
+```bash
+# Windows
+powershell -ExecutionPolicy Bypass -File .\install.ps1
+
+# macOS / Linux
+bash ./install.sh
+```
+
+安装器会建立项目内 `.venv`、安装锁定依赖、跑一遍测试、再执行环境体检。
+含空格或中文的路径可用。
+
+然后在你的客户端里加载根目录的 [`SKILL.md`](SKILL.md)，并明确只要一条通道：
+
+> 「用专业课模式帮我学这一章。」
+
+不想装依赖也可以先看两个可运行示例（不联网、不调用模型）：
+
+```bash
+python examples/professional-course/run.py
+python examples/programming-course/run.py
+```
+
+两个示例只在临时目录里写文件，跑完打印摘要。它们证明状态机跑得通，
+**不是**学习效果的证据。
+
+## 一次学习的流程
+
+1. 先用 `report` / `plan` 恢复上次停在哪里。
+2. 根据你的既有证据，决定讲解、回忆还是测评。
+3. 出题前冻结题目与评分标准。
+4. 你作答之后才评分，评分对冻结标准。
+5. 错题变成：错因诊断 → 更小的提示 → 新变式 → 延迟复测。
+6. 结束时给出回执与下一个具体动作。
+
+纯讲解也是有效的一次学习，不会硬造测评记录。
+
+## 数据放在哪里
+
+| 路径 | 内容 | 是否入库 |
+|---|---|---|
+| `data/` | 课程数据库、缓存、提交、判题产物 | 永不 |
+| `memory/local/` | 你的画像与已验证经验 | 永不 |
+| `memory/templates/` | 只读空白模板 | 是 |
+| `dist/` | 本地发行构建 | 永不 |
+
+`data/` 与 `memory/local/` 首次使用时创建，并写在 `.gitignore` 里，
+所以这个项目被复制时不会带走任何人的学习历史。
+
+## 平台状态
+
+| 平台 | 行为 | 状态 |
+|---|---|---|
+| Windows 11 + Python 3.13 | 安装、测试、体检、两条闭环 | **已验证** |
+| Windows + Python 3.12 | 同上 | 未运行（本机无该解释器） |
+| Linux / macOS + 3.12 / 3.13 | `install.sh` 路径 | 未运行（无可用主机） |
+
+`.github/workflows/ci.yml` 覆盖完整矩阵，但**至今没有在真实 CI 上跑过**。
+详见 [docs/platform-compatibility.md](docs/platform-compatibility.md)。
+
+## 更新与卸载
+
+- **更新**：用新版本覆盖项目文件，再跑一次安装器。`data/` 与 `memory/local/` 不受影响。
+- **卸载**：先 `python scripts/maintenance.py plan` 预览，再 `apply`。
+  只删除本地环境与缓存，学习数据与本地记忆保持原样。
+  请用**系统 Python** 执行卸载；用项目自己的解释器时，工具会拒绝而不是留下半删的环境。
+
+## 安全边界
+
+- **公共 pytest 判题不是沙箱。** 只有在明确授权后才会执行可信练习测试；
+  它限制环境变量并设置超时，但不隔离文件系统、网络或子进程。
+- **执行代码需要对这一次提交的明确同意。** 需要 `--trusted-code` 加上为该提交
+  打印的 `--consent` 令牌。令牌把同意绑定到具体字节，**不是**人类签名，
+  也挡不住愿意自己计算令牌的调用方。
+- **这些检查约束的是本代码库，不是你的 shell。** 路径守卫限制这些脚本的读写删，
+  不约束你在它之外执行的任意命令。
+- **正式隐藏代码测评保持关闭**，在独立操作系统级隔离边界存在之前一律 fail-closed。
+- 主观题的模型评分仍需要真实证据与人工判断。
+
+## 文档
+
+- [快速上手](docs/quickstart.md)
+- [架构说明](docs/architecture.md)
+- [平台兼容性](docs/platform-compatibility.md)
+- [故障排查](docs/troubleshooting.md)
+- [English README](README.md)
+
+## 许可证
+
+本仓库中原创代码与文档采用 **MIT**，© 2026 CyberSilver —— 见根目录 [`LICENSE`](LICENSE)。
+
+本仓库是**混合许可**：
+
+| 内容 | 许可证 |
+|---|---|
+| 原创脚本、文档、测试、示例、安装器 | MIT |
+| Exam Cram Coach 运行时（`upstream/exam-cram-coach/**`） | MIT，© 2026 ZeKaiNie |
+| Exercism 练习（`resources/exercism/**`） | MIT，© 2021 Exercism |
+| `shared/learning-core.md`（改编教学内容） | **CC BY-SA 4.0** |
+| 运行时依赖 | 各自许可；安装获取，不随包分发 |
+
+`shared/learning-core.md` **不会**被重新授权为 MIT：它改编自 CC BY-SA 4.0 内容，
+保留该许可与署名。逐文件说明见 [`LICENSES/THIRD_PARTY_NOTICES.md`](LICENSES/THIRD_PARTY_NOTICES.md)。

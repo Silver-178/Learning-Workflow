@@ -1,0 +1,24 @@
+{
+  "version": "1.0",
+  "scope": "portable-installation",
+  "default": "none",
+  "workflows": {
+    "professional-study": "references/professional-study.md",
+    "programming-study": "references/programming-study.md"
+  },
+  "stage_policy": {
+    "explain": "direct-teaching",
+    "recall": "retrieval",
+    "assessment": "no-assistance",
+    "grade": "rubric",
+    "remediate": "diagnosis-and-hints",
+    "socratic": "bounded-socratic",
+    "review": "delayed-unassisted"
+  },
+  "upstream_autoload": false,
+  "global_hooks": false,
+  "auto_model_calls": false,
+  "authoritative_state": "active-P1",
+  "persistence": "installation-local-sqlite",
+  "formal_coding_isolation": "blocked-unverified"
+}
