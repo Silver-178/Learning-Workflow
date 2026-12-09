@@ -31,7 +31,7 @@ def built(tmp_path):
         path = root / name
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(body, encoding="utf-8")
-    return build(root, tmp_path / "out", "v1.0.0-beta.1")
+    return build(root, tmp_path / "out", "v0.1.0")
 
 
 def test_the_self_test_passes_on_a_honest_build(tmp_path):

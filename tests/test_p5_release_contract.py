@@ -49,7 +49,7 @@ def test_a_real_build_passes_the_independent_verifier(tmp_path):
     from verify_release import verify
 
     root = source_tree(tmp_path)
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
 
     report = verify(Path(result["archive"]), Path(result["manifest"]))
     assert report["verdict"] == "PASS", report["violations"]
@@ -61,7 +61,7 @@ def test_the_embedded_manifest_matches_the_external_one(tmp_path):
     from build_release import build
 
     root = source_tree(tmp_path)
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
     with zipfile.ZipFile(result["archive"]) as handle:
         embedded = handle.read("release-manifest.json")
     assert embedded == Path(result["manifest"]).read_bytes()
@@ -72,7 +72,7 @@ def test_a_size_mismatch_is_detected_even_when_the_digest_matches(tmp_path):
     from verify_release import verify
 
     root = source_tree(tmp_path)
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
     manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
     manifest["files"]["README.md"]["size"] = manifest["files"]["README.md"]["size"] + 1
     tampered = tmp_path / "manifest.json"
@@ -88,7 +88,7 @@ def test_a_bare_digest_map_is_rejected_in_release_mode(tmp_path):
     from verify_release import verify
 
     root = source_tree(tmp_path)
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
     canonical = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
     legacy = {"files": {name: entry["sha256"] for name, entry in canonical["files"].items()}}
     path = tmp_path / "legacy.json"
@@ -104,7 +104,7 @@ def test_a_rewritten_entry_with_the_same_name_fails(tmp_path):
     from verify_release import verify
 
     root = source_tree(tmp_path)
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
 
     rewritten = tmp_path / "rewritten.zip"
     with zipfile.ZipFile(result["archive"]) as src, zipfile.ZipFile(rewritten, "w") as dst:
@@ -125,7 +125,7 @@ def test_an_extra_entry_fails(tmp_path):
     from verify_release import verify
 
     root = source_tree(tmp_path)
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
 
     extra = tmp_path / "extra.zip"
     with zipfile.ZipFile(result["archive"]) as src, zipfile.ZipFile(extra, "w") as dst:
@@ -143,7 +143,7 @@ def test_a_duplicate_entry_inside_the_zip_fails(tmp_path):
     from verify_release import verify
 
     root = source_tree(tmp_path)
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
 
     duplicate = tmp_path / "duplicate.zip"
     with zipfile.ZipFile(result["archive"]) as src, zipfile.ZipFile(duplicate, "w") as dst:
@@ -162,7 +162,7 @@ def test_the_cli_path_produces_the_same_verdict(tmp_path):
     from build_release import build
 
     root = source_tree(tmp_path)
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
 
     done = subprocess.run(
         [sys.executable, "-B", str(ROOT / "scripts" / "verify_release.py"),

@@ -14,6 +14,7 @@ name: CI
 on:
   push:
     branches: ["**"]
+    tags: ["v*"]
   pull_request:
 
 permissions:
@@ -199,14 +200,25 @@ jobs:
         with:
           python-version: "3.13"
 
+      - name: Select artifact version
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            VERSION="$GITHUB_REF_NAME"
+          else
+            VERSION="v0.1.0"
+          fi
+          echo "RELEASE_VERSION=$VERSION" >> "$GITHUB_ENV"
+
       - name: Build twice and require identical bytes
         shell: bash
         run: |
           set -euo pipefail
           python3 -m venv .venv
           .venv/bin/python -m pip install --disable-pip-version-check -r requirements.lock
-          python3 -B scripts/build_release.py --version v1.0.0-beta.1 --out dist/a
-          python3 -B scripts/build_release.py --version v1.0.0-beta.1 --out dist/b
+          python3 -B scripts/build_release.py --version "$RELEASE_VERSION" --out dist/a
+          python3 -B scripts/build_release.py --version "$RELEASE_VERSION" --out dist/b
           A=$(sha256sum dist/a/*.zip | cut -d' ' -f1)
           B=$(sha256sum dist/b/*.zip | cut -d' ' -f1)
           test "$A" = "$B"
@@ -218,10 +230,10 @@ jobs:
           set -euo pipefail
           STAGE="$RUNNER_TEMP/scan"
           rm -rf "$STAGE" ; mkdir -p "$STAGE"
-          python3 -m zipfile -e dist/a/learning-workflow-v1.0.0-beta.1.zip "$STAGE"
+          python3 -m zipfile -e "dist/a/learning-workflow-$RELEASE_VERSION.zip" "$STAGE"
           test ! -d "$STAGE/.git"
           python3 -B scripts/verify_release.py "$STAGE" \
-            --manifest dist/a/learning-workflow-v1.0.0-beta.1.manifest.json
+            --manifest "dist/a/learning-workflow-$RELEASE_VERSION.manifest.json"
 
       - name: Prove the verifiers reject a tampered artifact
         shell: bash
@@ -232,8 +244,8 @@ jobs:
           # would have failed for the wrong reason. The self-test rebuilds the zip and
           # flips one byte inside one entry, then requires both verifiers to refuse it.
           python3 -B scripts/selftest_artifact.py \
-            dist/a/learning-workflow-v1.0.0-beta.1.zip \
-            dist/a/learning-workflow-v1.0.0-beta.1.manifest.json --json
+            "dist/a/learning-workflow-$RELEASE_VERSION.zip" \
+            "dist/a/learning-workflow-$RELEASE_VERSION.manifest.json" --json
 
   hygiene:
     name: hygiene / shipped check, failures are fatal

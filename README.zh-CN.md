@@ -88,7 +88,7 @@ python examples/programming-course/run.py
 | Ubuntu + Python 3.12 / 3.13 | 测试、依赖检查、安装生命周期 | **CI 已验证** |
 | macOS + Python 3.12 / 3.13 | 测试、依赖检查、安装生命周期 | **CI 已验证** |
 
-[GitHub Actions 运行 48259306500](https://github.com/Silver-178/Learning-Workflow/actions/runs/48259306500)
+[GitHub Actions 运行 48261083940](https://github.com/Silver-178/Learning-Workflow/actions/runs/48261083940)
 已完成，**12/12 个 job 全部通过**，覆盖 Windows、Ubuntu 与 macOS。
 这验证了自动化测试、制品、隐私、依赖与安装生命周期；
 接收方客户端的原生 Skill 加载以及真实学习者效果仍未验证。

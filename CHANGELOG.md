@@ -8,55 +8,54 @@ is described in [docs/versioning.md](docs/versioning.md).
 
 Nothing yet.
 
-## [1.0.0-beta.1] — unreleased candidate
+## [0.1.0] - 2026-12-09
 
-First candidate for review. Licensed **MIT** for original work, © 2026
-CyberSilver, with `shared/learning-core.md` keeping CC BY-SA 4.0. Public release
-is not yet authorized; a build without `--authorised` still stamps
-`PREVIEW_NOT_DISTRIBUTABLE`.
+The first usable release of Learning Workflow. This is a regular `v0.1.0` release,
+not a beta or pre-release. The project remains in the 0.x initial-development
+series, so compatibility may evolve before the 1.0.0 stability commitment.
 
 ### Added
 
-- Two mutually exclusive learning tracks (`professional-study`,
-  `programming-study`) behind one `SKILL.md` entry point.
-- Deterministic state: one SQLite database per course, derived mastery, mistake
-  book and review queue, FSRS scheduling.
-- Frozen assessments: prompts, sources and rubric or public-test hashes are
-  fixed before the learner answers.
-- Mistake remediation with a distinct variant and a delayed re-check.
+- Two learning tracks (`professional-study` and `programming-study`) behind one
+  `SKILL.md` entry point.
+- Structured learning plans, guided study, assessment, mistake remediation and
+  spaced repetition.
+- Per-course SQLite state, derived mastery, mistake book and review queue.
 - Consent-bounded code execution: `--trusted-code` plus a `--consent` token bound
   to the exact submission.
-- Read-only lesson blueprint validation and generalised interrupted-session
-  resume from a hash-verified historical anchor.
-- One path-scope guard (`scripts/safe_paths.py`) used by every filesystem entry
-  point, refusing drive roots, UNC roots, the user home, links and linked
-  ancestors.
-- Safe uninstall that never removes learning data or local memory and refuses to
-  run from inside the environment it would delete.
-- Reproducible release build with a per-file SHA256 manifest, a byte-identical
-  repeat build, and a git-free artifact verifier.
-- Two runnable examples, bilingual README, quickstart, architecture, platform and
-  troubleshooting documents.
+- Read-only lesson blueprint validation and hash-verified interrupted-session resume.
+- One path-scope guard used by filesystem entry points, plus safe install,
+  reinstall and uninstall behaviour that preserves learner data and local memory.
+- Reproducible release builds, per-file SHA256 manifests, independent artifact
+  verification and tamper detection.
+- Bilingual documentation, two runnable learning examples and adapters for
+  supported AI coding clients.
 
 ### Changed
 
-- Python floor unified at 3.12 (numpy 2.5.5 requires it).
-- Runtime dependencies split from test tooling.
-- Learner memory moved out of the tracked tree into `memory/local/`.
-- Assessment of unreadable or unknown state now fails loudly instead of
-  reporting empty history.
+- Python support is unified at 3.12–3.13.
+- Runtime dependencies are separated from test tooling.
+- Learner memory is kept outside the tracked source tree in `memory/local/`.
+- Unknown or unreadable state fails loudly rather than appearing as an empty history.
+- Versioning now starts at `v0.1.0`; future compatible fixes use patch versions,
+  while feature releases use the next 0.x minor version.
 
-### Security
+### Verification
 
-- A clean install no longer requires the audit directory, and a re-install no
-  longer fails after the learner has produced data.
-- Archive contents are resolved against the archive, not the project, so a
-  manifest entry cannot reach another course.
-- Release mode requires a digest per file; a name-only manifest is refused.
+- Latest completed cross-platform CI before this version migration: 12/12 jobs
+  passed across Windows, Ubuntu and macOS, with Python 3.12 and 3.13.
+- The local v0.1.0 migration suite passed 361 tests, with 5 skipped and 0 failed.
+- The v0.1.0 tag run must pass the updated CI and release checks before publication.
+
+### Licensing
+
+- Original project code and documentation: MIT, © 2026 CyberSilver.
+- `shared/learning-core.md` remains CC BY-SA 4.0 and is not relicensed as MIT.
+- Vendored third-party resources retain their original MIT notices.
 
 ### Known limits
 
-- Formal hidden coding assessment is disabled and fails closed.
-- Public pytest grading is not a sandbox.
-- Only Windows with CPython 3.13 has been executed end to end.
-- No client has been verified to load the skill natively.
+- Native Skill loading in recipient clients has not yet been verified.
+- Real-world learner teaching quality and longer-term outcomes have not yet been evaluated.
+- Formal hidden coding assessment remains disabled and fails closed.
+- Public pytest grading is not a security sandbox.

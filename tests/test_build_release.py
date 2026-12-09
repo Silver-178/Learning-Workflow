@@ -40,8 +40,8 @@ def test_build_is_byte_identical_when_repeated(tmp_path):
     from build_release import build
 
     root = tree(tmp_path)
-    first = build(root, tmp_path / "out1", "v1.0.0-beta.1")
-    second = build(root, tmp_path / "out2", "v1.0.0-beta.1")
+    first = build(root, tmp_path / "out1", "v0.1.0")
+    second = build(root, tmp_path / "out2", "v0.1.0")
 
     assert first["archive_sha256"] == second["archive_sha256"]
     assert first["manifest_sha256"] == second["manifest_sha256"]
@@ -51,7 +51,7 @@ def test_the_manifest_carries_a_digest_per_file(tmp_path):
     from build_release import build
 
     root = tree(tmp_path)
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
     manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
 
     assert manifest["file_count"] == len(FIXTURE_FILES)
@@ -66,7 +66,7 @@ def test_the_sidecar_digest_matches_the_archive(tmp_path):
     from build_release import build, sha256_file
 
     root = tree(tmp_path)
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
     sidecar = Path(result["archive"]).with_suffix(".zip.sha256")
     recorded = sidecar.read_text(encoding="utf-8").split()[0]
     assert recorded == sha256_file(Path(result["archive"]))
@@ -82,7 +82,7 @@ def test_excluded_content_never_enters_the_artifact(tmp_path):
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text("x", encoding="utf-8")
 
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
     with zipfile.ZipFile(result["archive"]) as handle:
         names = set(handle.namelist())
     for forbidden in ("data/", "memory/local/", ".release-audit/", ".specify/", "dist/"):
@@ -93,7 +93,7 @@ def test_the_build_is_preview_only_until_authorised(tmp_path):
     from build_release import build
 
     root = tree(tmp_path)
-    preview = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    preview = build(root, tmp_path / "out", "v0.1.0")
     manifest = json.loads(Path(preview["manifest"]).read_text(encoding="utf-8"))
     assert manifest["release_status"] == "PREVIEW_NOT_DISTRIBUTABLE"
     assert manifest["licence_status"] == "AWAITING_RIGHTS_HOLDER"
@@ -103,7 +103,7 @@ def test_the_build_is_preview_only_until_authorised(tmp_path):
     # tests/test_p5_build_boundary.py.
     from build_release import BuildError
     with pytest.raises(BuildError, match="LICENSE"):
-        build(root, tmp_path / "out2", "v1.0.0-beta.1", authorised=True)
+        build(root, tmp_path / "out2", "v0.1.0", authorised=True)
 
 
 def test_windows_reserved_names_are_refused():
@@ -168,14 +168,14 @@ def test_a_link_in_the_tree_is_refused(tmp_path):
         pytest.skip("link creation is not permitted on this host")
 
     with pytest.raises(BuildError, match="link"):
-        build(root, tmp_path / "out", "v1.0.0-beta.1")
+        build(root, tmp_path / "out", "v0.1.0")
 
 
 def test_the_built_archive_round_trips_through_the_checker(tmp_path):
     from build_release import build, check
 
     root = tree(tmp_path)
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
     report = check(Path(result["archive"]), Path(result["manifest"]))
     assert report["verdict"] == "PASS", report["problems"]
 
@@ -184,7 +184,7 @@ def test_tampering_with_the_archive_is_detected(tmp_path):
     from build_release import build, check
 
     root = tree(tmp_path)
-    result = build(root, tmp_path / "out", "v1.0.0-beta.1")
+    result = build(root, tmp_path / "out", "v0.1.0")
     archive = Path(result["archive"])
 
     rewritten = tmp_path / "tampered.zip"
@@ -206,4 +206,4 @@ def test_the_build_refuses_a_root_that_is_not_this_project(tmp_path):
     fake = tmp_path / "fake"
     (fake / "scripts").mkdir(parents=True)
     with pytest.raises(ValueError):
-        build(fake, tmp_path / "out", "v1.0.0-beta.1")
+        build(fake, tmp_path / "out", "v0.1.0")

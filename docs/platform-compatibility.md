@@ -8,7 +8,7 @@ matrix are not substitutes for a completed run.
 | Platform | Python | What passed | Evidence |
 |---|---|---|---|
 | Windows 11 | 3.13.17 | local install, full project test suite, pip check, doctor, both learning examples, reinstall with learner data present, uninstall with a system interpreter, reinstall | local regression log in .release-audit/ |
-| Windows runner | 3.12 | full project test suite | [CI run 48259306500](https://github.com/Silver-178/Learning-Workflow/actions/runs/48259306500) |
+| Windows runner | 3.12 | full project test suite | [CI run 48261083940](https://github.com/Silver-178/Learning-Workflow/actions/runs/48261083940) |
 | Windows runner | 3.13 | full project test suite | same CI run |
 | Ubuntu runner | 3.12, 3.13 | full project test suites | same CI run |
 | macOS runner | 3.12, 3.13 | full project test suites | same CI run |

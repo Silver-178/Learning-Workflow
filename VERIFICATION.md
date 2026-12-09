@@ -7,33 +7,30 @@ of a claim here means it was not verified.
 
 | Item | Value |
 |---|---|
-| Python used for verification | CPython 3.13.17 (Windows, 64-bit) |
-| Supported range | 3.12 and 3.13 (enforced by `scripts/version_floor.py`) |
-| Dependency lock | `requirements.lock` (runtime), `requirements-dev.lock` (tests) |
+| Local verification host | Windows 11, CPython 3.13.17 (64-bit) |
+| Supported Python range | 3.12–3.13, enforced by `scripts/version_floor.py` |
+| Dependency locks | `requirements.lock` (runtime), `requirements-dev.lock` (tests) |
 
 ## Recorded results
 
-See `.release-audit/` for the machine-readable reports and the exact commands.
-The short version:
-
-- Full test suite passes; the count is recorded in `P1-TEST-REPORT.json`.
-- `pip check` reports no broken requirements.
-- `scripts/doctor.py` reports `status: PASS` with no missing files and no failed
-  runtime imports.
-- Privacy scan finds no absolute host path, credential shape, private course
-  marker, database file or virtual environment in the shipped tree.
-- The private source project and the precursor portable package are re-hashed
-  against the frozen baseline with zero drift.
+- Local suite after the v0.1.0 version migration: **361 passed, 5 skipped,
+  0 failed** on Windows 11 with CPython 3.13.17.
+- `pip check`, `scripts/doctor.py` and the version-floor check passed.
+- The release builder produced byte-identical archives on repeated builds.
+  The builder check, independent verifier, tamper self-test and hygiene scan passed.
+- GitHub Actions run
+  [48261083940](https://github.com/Silver-178/Learning-Workflow/actions/runs/48261083940)
+  completed with **12/12 jobs passing**. It covered Windows, Ubuntu and macOS
+  with Python 3.12 and 3.13, three installation-lifecycle jobs, artifact
+  verification, hygiene and dependency advisory checks.
+- The v0.1.0 release tag runs the same cross-platform CI again. The published
+  release is gated on that run succeeding.
 
 ## Not verified
 
-- Installation on Linux and macOS. The `install.sh` bootstrap is shipped but has
-  not been executed: the verification host has no bash and no WSL distribution.
-- Installation on Python 3.12. Only 3.13 is present on the verification host;
-  3.12 acceptance is enforced by the shared version check, not by an executed
-  install.
-- Native skill import in any client. See `adapters/`.
-- Real learner outcomes over a long period.
+- Native Skill import and real use in each recipient client (Today, Codex,
+  OpenCode, Antigravity and Qoder).
+- Real learner teaching quality and longer-term outcomes.
 - Formal hidden coding assessment, which remains disabled by design.
 
 ## Distribution boundaries
@@ -44,12 +41,14 @@ The short version:
   approval to those bytes and is not a human signature.
 - No model calls are made by this package, and no data leaves the machine.
 - Formal hidden coding assessment fails closed.
+- The installer and runtime do not require administrator rights or a global
+  background service.
 
 ## Licence
 
 Original code and documentation: **MIT**, © 2026 CyberSilver (see `LICENSE`).
 
-Mixed-licence, and the split is deliberate:
+Mixed licensing is deliberate:
 
 - `shared/learning-core.md` remains **CC BY-SA 4.0** with attribution; it is an
   adaptation of CC BY-SA 4.0 material and is not relicensed as MIT.

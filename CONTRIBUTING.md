@@ -42,7 +42,7 @@ Before opening a pull request, also run:
 ```bash
 .venv/Scripts/python.exe -m pip check
 .venv/Scripts/python.exe -B scripts/doctor.py
-.venv/Scripts/python.exe -B scripts/build_release.py --version v1.0.0-beta.1
+.venv/Scripts/python.exe -B scripts/build_release.py --version v0.1.0
 .venv/Scripts/python.exe -B scripts/build_release.py --check dist/<archive>.zip --manifest dist/<archive>.manifest.json
 ```
 

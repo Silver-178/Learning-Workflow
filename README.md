@@ -1,4 +1,4 @@
-﻿# Learning Workflow
+# Learning Workflow
 
 **Beyond answers. Built for structured learning.**
 
@@ -119,7 +119,7 @@ LICENSES/             third-party notices and licence texts
 | Ubuntu + Python 3.12 / 3.13 | tests, dependency checks, install lifecycle | **verified in CI** |
 | macOS + Python 3.12 / 3.13 | tests, dependency checks, install lifecycle | **verified in CI** |
 
-[GitHub Actions run 48259306500](https://github.com/Silver-178/Learning-Workflow/actions/runs/48259306500)
+[GitHub Actions run 48261083940](https://github.com/Silver-178/Learning-Workflow/actions/runs/48261083940)
 completed with **12/12 jobs passing** across Windows, Ubuntu and macOS. This verifies
 the automated test, artifact, hygiene, dependency and installation-lifecycle checks;
 native skill loading in recipient clients and real-learner outcomes remain unverified.

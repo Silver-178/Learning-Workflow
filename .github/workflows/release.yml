@@ -1,0 +1,83 @@
+name: Release
+
+on:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    name: publish / verified version tag
+    if: ${{ github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.13"
+
+      - name: Resolve an exact version tag for the successful CI commit
+        id: tag
+        shell: bash
+        env:
+          SOURCE_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if TAG=$(git describe --tags --exact-match "$SOURCE_SHA" 2>/dev/null) && [[ "$TAG" == v* ]]; then
+            echo "release_tag=$TAG" >> "$GITHUB_OUTPUT"
+            echo "Found release tag: $TAG"
+          else
+            echo "release_tag=" >> "$GITHUB_OUTPUT"
+            echo "This successful CI run is not attached to a version tag; release steps will be skipped."
+          fi
+
+      - name: Build authorised release artifacts twice
+        if: steps.tag.outputs.release_tag != ''
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          python3 -B scripts/build_release.py --version "$RELEASE_TAG" --out dist/release --authorised
+          python3 -B scripts/build_release.py --version "$RELEASE_TAG" --out dist/release-repeat --authorised
+          A=$(sha256sum "dist/release/learning-workflow-$RELEASE_TAG.zip" | cut -d' ' -f1)
+          B=$(sha256sum "dist/release-repeat/learning-workflow-$RELEASE_TAG.zip" | cut -d' ' -f1)
+          test "$A" = "$B"
+          echo "release archive sha256: $A"
+
+      - name: Verify the distributable artifact and tamper rejection
+        if: steps.tag.outputs.release_tag != ''
+        shell: bash
+        env:
+          RELEASE_TAG: ${{ steps.tag.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          STAGE="$RUNNER_TEMP/release-scan"
+          rm -rf "$STAGE"
+          mkdir -p "$STAGE"
+          python3 -m zipfile -e "dist/release/learning-workflow-$RELEASE_TAG.zip" "$STAGE"
+          test ! -d "$STAGE/.git"
+          python3 -B scripts/verify_release.py "$STAGE" \
+            --manifest "dist/release/learning-workflow-$RELEASE_TAG.manifest.json"
+          python3 -B scripts/selftest_artifact.py \
+            "dist/release/learning-workflow-$RELEASE_TAG.zip" \
+            "dist/release/learning-workflow-$RELEASE_TAG.manifest.json" --json
+
+      - name: Publish verified assets to GitHub Releases
+        if: steps.tag.outputs.release_tag != ''
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_TAG: ${{ steps.tag.outputs.release_tag }}
+        run: python3 -B scripts/publish_release.py --root . --dist dist/release

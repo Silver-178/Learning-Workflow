@@ -79,7 +79,7 @@ def test_the_build_can_now_label_a_distributable_artifact():
         pytest.skip("worktree is dirty; the refusal path is covered by test_p5_build_boundary.py")
 
     with tempfile.TemporaryDirectory(prefix="lw-lic-") as out:
-        result = build(ROOT, Path(out) / "out", "v1.0.0-beta.1", authorised=True)
+        result = build(ROOT, Path(out) / "out", "v0.1.0", authorised=True)
         manifest = json.loads(Path(result["manifest"]).read_text(encoding="utf-8"))
         assert manifest["release_status"] == "DISTRIBUTABLE"
         assert manifest["licence_status"] == "CONFIRMED"

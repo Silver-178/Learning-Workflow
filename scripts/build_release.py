@@ -9,7 +9,7 @@ build is stamped PREVIEW_NOT_DISTRIBUTABLE, and `--authorised` is the only way
 to change that label.
 
 Usage:
-    python scripts/build_release.py --version v1.0.0-beta.1 [--out dist] [--authorised]
+    python scripts/build_release.py --version v0.1.0 [--out dist] [--authorised]
     python scripts/build_release.py --check <zip> --manifest <manifest.json>
 """
 from __future__ import annotations
@@ -265,7 +265,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="Build or check a release artifact.")
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[1]))
     parser.add_argument("--out", default=None)
-    parser.add_argument("--version", default="v1.0.0-beta.1")
+    parser.add_argument("--version", default="v0.1.0")
     parser.add_argument("--authorised", action="store_true",
                         help="only pass this once the rights holder has confirmed a licence")
     parser.add_argument("--check", default=None)

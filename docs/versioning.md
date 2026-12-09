@@ -2,15 +2,24 @@
 
 ## Scheme
 
-`MAJOR.MINOR.PATCH`, with a pre-release suffix while the project is unlicensed
-and unreleased: `1.0.0-beta.1`, `1.0.0-beta.2`, `1.0.0`.
+The project follows `MAJOR.MINOR.PATCH` (Semantic Versioning). The first usable release is
+`v0.1.0`. It is a normal release, not a beta or pre-release.
+
+The `0.y.z` series means the project is in initial development: compatibility is not
+guaranteed across MINOR releases. Breaking changes must still be documented, and
+data migrations must be tested. The project will declare its stable compatibility
+contract at `v1.0.0`.
 
 | Part | Bumped when |
 |---|---|
-| MAJOR | a change breaks existing course databases, state files, or the documented command surface |
-| MINOR | a new capability is added without breaking the above |
-| PATCH | a fix that changes no contract |
-| Pre-release | anything before the first licence-confirmed release |
+| MAJOR | After 1.0.0, a change breaks a documented stable interface or stored-data contract |
+| MINOR | A capability is added; before 1.0.0 this may also include a documented contract change |
+| PATCH | A backward-compatible bug, security, or documentation fix |
+| Pre-release | Used only for explicitly labelled preview builds; not used for v0.1.0 |
+
+For the 0.x line, the practical update convention is `0.1.1` for compatible fixes
+and `0.2.0` for a feature release or a documented contract change. The first
+stable compatibility commitment is reserved for `1.0.0`.
 
 ## What counts as a breaking change
 
@@ -32,15 +41,17 @@ and unreleased: `1.0.0-beta.1`, `1.0.0-beta.2`, `1.0.0`.
 
 ## Support window
 
-Once released, the current MINOR and the previous MINOR receive fixes. Older
-lines are documented as unsupported rather than silently left to rot.
+During the 0.x series, fixes target the current MINOR line and the immediately
+previous MINOR line where practical. Older lines are documented as unsupported.
+After 1.0.0, the current MINOR and previous MINOR receive fixes.
 
 ## Release checklist
 
-1. Full suite green; count recorded.
+1. Full suite green; count and skipped tests recorded.
 2. `pip check` and `doctor.py` clean.
 3. Release build twice from the same commit; the two archives must be identical.
-4. Artifact verified with no repository present.
-5. `CHANGELOG.md` entry written.
-6. Licence status confirmed. Original work is MIT (© 2026 CyberSilver); a build
-   without `--authorised` still stamps `PREVIEW_NOT_DISTRIBUTABLE`.
+4. Artifact verified with no repository present; tamper self-test must reject a modified archive.
+5. `CHANGELOG.md` entry written and release tag matches the manifest version.
+6. Rights-holder authorisation confirmed. Original work is MIT (© 2026 CyberSilver);
+   third-party notices and `shared/learning-core.md` CC BY-SA 4.0 remain separate.
+7. The release workflow uses `--authorised` only after all CI jobs pass.

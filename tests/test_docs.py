@@ -21,6 +21,7 @@ REQUIRED = [
     ".github/ISSUE_TEMPLATE/bug_report.yml",
     ".github/ISSUE_TEMPLATE/feature_request.yml",
     ".github/workflows/ci.yml",
+    ".github/workflows/release.yml",
 ]
 
 

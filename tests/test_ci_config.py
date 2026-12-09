@@ -81,6 +81,17 @@ def test_artifact_job_verifies_the_built_zip_with_the_shipped_verifier():
     assert "dist/a/learning-workflow" in block
 
 
+def test_push_triggers_ci_for_version_tags():
+    assert 'tags: ["v*"]' in TEXT
+
+
+def test_artifact_job_uses_the_pushed_tag_version():
+    block = job_block("artifact")
+    assert "GITHUB_REF_TYPE" in block and "GITHUB_REF_NAME" in block
+    assert 'VERSION="v0.1.0"' in block
+    assert '--version "$RELEASE_VERSION"' in block
+
+
 def test_artifact_job_requires_two_identical_builds():
     block = job_block("artifact")
     assert block.count("build_release.py --version") >= 2
