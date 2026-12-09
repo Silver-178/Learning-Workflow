@@ -149,7 +149,8 @@ def _zip_with(tmp_path: Path, entries: list[tuple[str, bytes]], **kwargs) -> Pat
 def test_a_duplicate_zip_entry_is_refused(tmp_path):
     from verify_release import verify
 
-    path = _zip_with(tmp_path, [("SKILL.md", b"a"), ("SKILL.md", b"b")])
+    with pytest.warns(UserWarning, match="Duplicate name"):
+        path = _zip_with(tmp_path, [("SKILL.md", b"a"), ("SKILL.md", b"b")])
     report = verify(path)
     assert report["verdict"] == "FAIL"
     assert any(item["kind"] == "duplicate_entry" for item in report["violations"])

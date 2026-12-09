@@ -149,7 +149,8 @@ def test_a_duplicate_entry_inside_the_zip_fails(tmp_path):
     with zipfile.ZipFile(result["archive"]) as src, zipfile.ZipFile(duplicate, "w") as dst:
         for info in src.infolist():
             dst.writestr(info, src.read(info.filename))
-        dst.writestr("README.md", "# second copy\n")
+        with pytest.warns(UserWarning, match="Duplicate name"):
+            dst.writestr("README.md", "# second copy\n")
 
     report = verify(duplicate, Path(result["manifest"]))
     assert report["verdict"] == "FAIL"

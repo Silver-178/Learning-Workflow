@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import os
 import stat
+import sys
 from pathlib import Path
 
 DEFAULT_MARKERS: tuple[str, ...] = ("scripts",)
@@ -21,6 +22,15 @@ PROJECT_SKILL_NAME = "learning-workflow"
 PROJECT_GUARD_MODULE = ("scripts", "safe_paths.py")
 _WINDOWS = os.name == "nt"
 _REPARSE_POINT = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0x400)
+# macOS exposes these stable BSD paths through system-managed symlink aliases.
+# Only the exact aliases and exact canonical targets are trusted; arbitrary
+# symlinked ancestors remain refused.
+_MACOS_SYSTEM_ALIASES = {
+    Path("/tmp"): Path("/private/tmp"),
+    Path("/var"): Path("/private/var"),
+}
+
+
 
 
 class ScopeError(ValueError):
@@ -38,16 +48,31 @@ def is_link(path: Path) -> bool:
     return bool(getattr(info, "st_file_attributes", 0) & _REPARSE_POINT)
 
 
+def _is_trusted_macos_system_alias(path: Path) -> bool:
+    """Recognise only Apple's stable /tmp and /var aliases to /private."""
+    if sys.platform != "darwin":
+        return False
+    expected = _MACOS_SYSTEM_ALIASES.get(path)
+    if expected is None:
+        return False
+    try:
+        return path.is_symlink() and path.resolve(strict=True) == expected
+    except OSError:
+        return False
+
+
 def _assert_unlinked_ancestry(path: Path) -> None:
-    """Refuse a root reached through a link.
+    """Refuse a root reached through an untrusted link.
 
     This runs on the *unresolved* path: resolve() would follow a junction and
-    hide exactly the redirection we are trying to catch.
+    hide exactly the redirection we are trying to catch. macOS's exact,
+    system-managed /tmp and /var aliases are accepted only when their targets
+    match the canonical /private paths above.
     """
     for candidate in [path, *path.parents]:
         if candidate == candidate.parent:
             break
-        if is_link(candidate):
+        if is_link(candidate) and not _is_trusted_macos_system_alias(candidate):
             raise ScopeError(f"scope root is reached through a link: {candidate}")
 
 

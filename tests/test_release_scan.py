@@ -123,7 +123,7 @@ def test_a_link_in_the_artifact_is_refused(artifact, tmp_path):
     except (OSError, NotImplementedError):
         result = subprocess.run(
             ["cmd", "/c", "mklink", "/J", str(link), str(target)],
-            capture_output=True, text=True,
+            capture_output=True,
         )
         made = result.returncode == 0
     if not made:

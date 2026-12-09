@@ -62,6 +62,44 @@ def test_scope_root_accepts_the_real_project_root():
     assert scope_root(str(ROOT)) == ROOT.resolve()
 
 
+def test_scope_root_accepts_only_the_canonical_macos_temp_alias(monkeypatch, tmp_path):
+    import safe_paths
+    from types import SimpleNamespace
+    from safe_paths import ScopeError, scope_root
+
+    # Do not mutate the process-wide sys module during this simulated Darwin test.
+    monkeypatch.setattr(safe_paths, "sys", SimpleNamespace(platform="darwin"))
+    canonical = tmp_path / "private" / "var"
+    project = canonical / "project"
+    (project / "scripts").mkdir(parents=True)
+    alias = tmp_path / "var"
+    try:
+        alias.symlink_to(canonical, target_is_directory=True)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlink creation is not permitted on this host")
+
+    monkeypatch.setattr(safe_paths, "_MACOS_SYSTEM_ALIASES", {alias: canonical})
+    assert scope_root(alias / "project") == project.resolve()
+
+    outside = tmp_path / "outside"
+    (outside / "project" / "scripts").mkdir(parents=True)
+    untrusted = tmp_path / "untrusted"
+    untrusted.symlink_to(outside, target_is_directory=True)
+    with pytest.raises(ScopeError, match="reached through a link"):
+        scope_root(untrusted / "project")
+
+    wrong_target = tmp_path / "wrong-target"
+    (wrong_target / "project" / "scripts").mkdir(parents=True)
+    wrong_alias = tmp_path / "wrong-var"
+    wrong_alias.symlink_to(wrong_target, target_is_directory=True)
+    monkeypatch.setattr(
+        safe_paths, "_MACOS_SYSTEM_ALIASES",
+        {alias: canonical, wrong_alias: canonical},
+    )
+    with pytest.raises(ScopeError, match="reached through a link"):
+        scope_root(wrong_alias / "project")
+
+
 def test_scope_root_requires_a_marker_by_default(tmp_path):
     from safe_paths import ScopeError, scope_root
 
@@ -171,7 +209,7 @@ def _make_junction(target: Path, link: Path) -> bool:
 
     result = subprocess.run(
         ["cmd", "/c", "mklink", "/J", str(link), str(target)],
-        capture_output=True, text=True,
+        capture_output=True,
     )
     return result.returncode == 0 and link.exists()
 
