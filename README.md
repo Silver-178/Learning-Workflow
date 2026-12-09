@@ -114,14 +114,16 @@ LICENSES/             third-party notices and licence texts
 
 | Platform | Behaviour | Status |
 |---|---|---|
-| Windows 11 + Python 3.13 | install, tests, doctor, both loops | **verified** |
-| Windows + Python 3.12 | same | not run (no interpreter available here) |
-| Linux, macOS + 3.12 / 3.13 | `install.sh` path | not run (no host available) |
+| Windows 11 + Python 3.13 | install, tests, doctor, both loops | **verified locally and in CI** |
+| Windows + Python 3.12 | full test matrix | **verified in CI** |
+| Ubuntu + Python 3.12 / 3.13 | tests, dependency checks, install lifecycle | **verified in CI** |
+| macOS + Python 3.12 / 3.13 | tests, dependency checks, install lifecycle | **verified in CI** |
 
-The CI configuration in `.github/workflows/ci.yml` covers the full matrix.
-Cross-platform verification is not yet complete; inspect the actual CI runs for current status. See
-[docs/platform-compatibility.md](docs/platform-compatibility.md) for the exact
-evidence and the CI proposal.
+[GitHub Actions run 48259306500](https://github.com/Silver-178/Learning-Workflow/actions/runs/48259306500)
+completed with **12/12 jobs passing** across Windows, Ubuntu and macOS. This verifies
+the automated test, artifact, hygiene, dependency and installation-lifecycle checks;
+native skill loading in recipient clients and real-learner outcomes remain unverified.
+See [docs/platform-compatibility.md](docs/platform-compatibility.md) for the evidence.
 
 ## Update and uninstall
 

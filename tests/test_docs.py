@@ -55,9 +55,10 @@ def test_no_fake_badges_or_invented_metrics():
 def test_platform_status_is_separated_from_claims():
     text = (ROOT / "docs" / "platform-compatibility.md").read_text(encoding="utf-8").lower()
     assert "verified" in text and "not run" in text
-    assert "config_ready / not_run" in text
+    assert "remote ci status: pass" in text
+    assert "12/12 jobs succeeded" in text
     readme = (ROOT / "README.md").read_text(encoding="utf-8").lower()
-    assert "not run" in readme
+    assert "unverified" in readme
 
 
 def test_licence_status_is_stated_in_both_readmes():

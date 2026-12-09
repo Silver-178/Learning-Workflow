@@ -83,11 +83,15 @@ python examples/programming-course/run.py
 
 | 平台 | 行为 | 状态 |
 |---|---|---|
-| Windows 11 + Python 3.13 | 安装、测试、体检、两条闭环 | **已验证** |
-| Windows + Python 3.12 | 同上 | 未运行（本机无该解释器） |
-| Linux / macOS + 3.12 / 3.13 | `install.sh` 路径 | 未运行（无可用主机） |
+| Windows 11 + Python 3.13 | 安装、测试、体检、两条闭环 | **本机与 CI 均已验证** |
+| Windows + Python 3.12 | 完整测试矩阵 | **CI 已验证** |
+| Ubuntu + Python 3.12 / 3.13 | 测试、依赖检查、安装生命周期 | **CI 已验证** |
+| macOS + Python 3.12 / 3.13 | 测试、依赖检查、安装生命周期 | **CI 已验证** |
 
-`.github/workflows/ci.yml` 覆盖完整矩阵。跨平台验证尚未全部完成，请以实际 CI 运行结果为准。
+[GitHub Actions 运行 48259306500](https://github.com/Silver-178/Learning-Workflow/actions/runs/48259306500)
+已完成，**12/12 个 job 全部通过**，覆盖 Windows、Ubuntu 与 macOS。
+这验证了自动化测试、制品、隐私、依赖与安装生命周期；
+接收方客户端的原生 Skill 加载以及真实学习者效果仍未验证。
 详见 [docs/platform-compatibility.md](docs/platform-compatibility.md)。
 
 ## 更新与卸载
