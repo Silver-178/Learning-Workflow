@@ -3,6 +3,8 @@ name: professional-study
 description: 用户明确要求进行专业课程学习、复习、考试训练时启用；一次只运行此主入口。普通知识问答不触发完整流程。
 ---
 # 专业课学习
+
+Before teaching, restore the selected course's onboarding status and memory using scripts/onboarding.py status --kind <kind> --course <id> and docs/onboarding.md. New courses receive independent setup; do not reuse another course's material inventory or progress. Shared defaults and intentional cross-course connections remain available.
 读取 shared/learning-core.md；测评时读取 shared/assessment-rules.md；本地命令和 JSON 契约见 shared/runtime-guide.md。
 先用 study.py professional <course> report/plan 读取有效历史，明确课程资料和目标，安排到期复习。未学知识先讲，已学知识先回忆。
 讲解：概念→结构→机制→联系→应用，按重要性选深度，明确来源文件与页码，课外补充单独标识。资料通过限定 coach_adapter.py 读取，不用原生学习状态。

@@ -38,3 +38,4 @@ fi
 
 echo "Learning Workflow installation, dependency check and doctor completed successfully."
 echo "Next: read README.md, then load the root SKILL.md in your learning client."
+echo "Ask your agent to set up Learning Workflow; first-use preferences are optional and local."

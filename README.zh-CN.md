@@ -67,6 +67,10 @@ python examples/programming-course/run.py
 
 纯讲解也是有效的一次学习，不会硬造测评记录。
 
+## 首次使用设置
+
+安装后可先设置通用偏好，也可直接开始学科。每门新学科独立引导：试题需求及风格、PDF/PPT/教材及资料范围、讲义与试题格式。已有通用偏好可确认沿用，不重复提问；学科独立保存配置、学习经验和引导状态，返回该学科时自动恢复。通用配置在 memory/local/LEARNING_PREFERENCES.json，学科记忆在 memory/local/courses/，原有学习记录不变。允许按学科暂缓、修改或有意共享知识，不混合成绩与资料。详见 [首次使用引导](docs/onboarding.md)。
+
 ## 数据放在哪里
 
 | 路径 | 内容 | 是否入库 |

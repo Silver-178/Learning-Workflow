@@ -7,7 +7,9 @@ This folder ships read-only blank templates. Nothing here is personal data.
 | `memory/templates/` | blank templates shipped with the package | yes, always |
 | `memory/local/` | the learner's own memory, created on first use | **never** |
 
-- `PROFILE.md`: stable learning preferences this learner explicitly stated or confirmed.
+- PROFILE.md: stable learning preferences this learner explicitly stated or confirmed.
+- LEARNING_PREFERENCES.json (local only, created after confirmation): reusable defaults for practice, materials, lecture and assessment output.
+- courses/<kind>/<course>.json (local only): independent course interview status, confirmed preferences and curated memory. Both are managed by scripts/onboarding.py.
 - `ENVIRONMENT.json`: only machine facts directly observed in this workspace.
 - `EXPERIENCE.md`: reusable workflow improvements with evidence and validation.
 

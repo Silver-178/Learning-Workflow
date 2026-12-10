@@ -2,7 +2,7 @@
 
 ## Scheme
 
-The project follows `MAJOR.MINOR.PATCH` (Semantic Versioning). The first usable release is
+The project uses MAJOR.MINOR.PATCH version numbers, with a pre-1.0 exception described below. The first usable release is
 `v0.1.0`. It is a normal release, not a beta or pre-release.
 
 The `0.y.z` series means the project is in initial development: compatibility is not
@@ -14,12 +14,10 @@ contract at `v1.0.0`.
 |---|---|
 | MAJOR | After 1.0.0, a change breaks a documented stable interface or stored-data contract |
 | MINOR | A capability is added; before 1.0.0 this may also include a documented contract change |
-| PATCH | A backward-compatible bug, security, or documentation fix |
+| PATCH | A backward-compatible bug, security, or documentation fix; before 1.0, a maintainer-approved compatible feature bundle |
 | Pre-release | Used only for explicitly labelled preview builds; not used for v0.1.0 |
 
-For the 0.x line, the practical update convention is `0.1.1` for compatible fixes
-and `0.2.0` for a feature release or a documented contract change. The first
-stable compatibility commitment is reserved for `1.0.0`.
+During initial 0.x development, compatible feature bundles may use a patch-number increment by explicit maintainer decision (for example v0.1.5 for the onboarding and course-memory update). This is a project-specific pre-1.0 convention, not strict SemVer for feature additions. Document compatibility changes and migrations regardless of version number. The stable compatibility commitment remains reserved for 1.0.0.
 
 ## What counts as a breaking change
 

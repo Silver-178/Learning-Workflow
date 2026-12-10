@@ -20,6 +20,10 @@ client; nothing here depends on it.
   `SKILL.md` before any learning task. This fallback is the only route this
   project can claim.
 
+## First use
+
+After loading the root skill, ask the agent to set up Learning Workflow or start a course. Follow docs/onboarding.md in the persistent workspace. Each new course uses its own kind/ID, onboarding status and memory; reusable global defaults reduce repeated questions. Platform-native invocation and file output capabilities still require actual verification.
+
 ## Verify
 
 - Both `professional-study` and `programming-study` are reachable, and only one

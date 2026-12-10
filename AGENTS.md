@@ -14,4 +14,5 @@ This file applies only inside this package directory.
 10. Do not modify files outside this package, install global packages, create global hooks, or change account settings.
 11. Keep user profile, local environment notes, course databases, and Today memory scoped to this installation. Do not import another person's records.
 12. At session end, provide a short receipt and next step. Record only stable, confirmed preferences and validated workflow improvements.
+13. Follow docs/onboarding.md on explicit setup or structured learning entry. Use scripts/onboarding.py status --kind <kind> --course <id> for every course; each new course receives independent onboarding and persistent memory. Global defaults are reusable suggestions, not proof of course setup. Save only to the selected scope; restore configured/deferred courses without repeated questions. Cross-course references are allowed when explicitly relevant, but do not merge records.
 

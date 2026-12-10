@@ -4,6 +4,8 @@ description: Use when the learner explicitly asks to learn programming, practice
 ---
 # Programming Study
 
+Before teaching, restore the selected course's onboarding status and memory using scripts/onboarding.py status --kind <kind> --course <id> and docs/onboarding.md. New courses receive independent setup; do not reuse another course's material inventory or progress. Shared defaults and intentional cross-course connections remain available.
+
 Read shared/learning-core.md and shared/assessment-rules.md. Follow shared/runtime-guide.md for commands and JSON contracts.
 
 Start with the learner's chosen language, topic, level, and goal. Read scripts/study.py report and plan for the selected course before continuing. Use a lowercase course ID and keep each course isolated.

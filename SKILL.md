@@ -8,6 +8,22 @@ description: Use when the user explicitly wants structured study of a university
 One entry point, two mutually exclusive workflows. Load only what the current
 step needs — never the whole package.
 
+## 0. First-use setup and course memory
+
+On explicit installation setup, run scripts/onboarding.py status for reusable
+global defaults. Before every structured learning session, identify the selected
+workflow and stable course ID (the same as study.py), then run
+scripts/onboarding.py status --kind <kind> --course <id>. Follow docs/onboarding.md.
+Every new course gets its own short interview about practice, course materials,
+and lecture/assessment formats; offer existing defaults for confirmation rather
+than repeat known answers. Restore configured courses without interviewing again.
+Deferral is scoped to one course or global setup. Save confirmed course
+preferences and curated course memory via onboarding.py, not shared source.
+Use course-specific report/plan for actual progress. Share general preferences
+and explicitly relevant cross-course knowledge, not unrelated materials,
+attempts or memory by default. The current request and safety/evidence rules
+take precedence. Ordinary factual questions never trigger this setup.
+
 ## 1. Pick exactly one workflow
 
 - Professional course study → `references/professional-study.md`

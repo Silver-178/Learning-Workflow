@@ -10,6 +10,8 @@ ROOT = Path(__file__).resolve().parents[1]
 required = [
     ROOT / "SKILL.md",
     ROOT / "AGENTS.md",
+    ROOT / "docs" / "onboarding.md",
+    ROOT / "scripts" / "onboarding.py",
     ROOT / "requirements.lock",
     ROOT / "requirements-dev.lock",
     ROOT / "references" / "professional-study.md",

@@ -18,6 +18,8 @@ from safe_paths import bounded, is_link
 # Fixed whitelist. Anything else that happens to sit in template_dir is ignored:
 # the distribution defines which memory files exist, not the directory listing.
 TEMPLATE_NAMES = ("PROFILE.md", "ENVIRONMENT.json", "EXPERIENCE.md", "README.md")
+# Created only after learner confirmation; not a shipped template.
+LOCAL_NAMES = (*TEMPLATE_NAMES, "LEARNING_PREFERENCES.json")
 
 
 def templates_dir(root: Path) -> Path:
@@ -48,7 +50,7 @@ def local_path(root: Path, name: str) -> Path:
         raise ValueError("invalid memory file name")
     if name != Path(name).name or "/" in name or "\\" in name:
         raise ValueError("memory file name must not contain a path")
-    if name not in TEMPLATE_NAMES:
+    if name not in LOCAL_NAMES:
         raise ValueError("unknown memory file")
 
     local = _assert_no_link_chain(root)

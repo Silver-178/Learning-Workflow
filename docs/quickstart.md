@@ -34,6 +34,8 @@ Open your agent with this folder as the project, then ask it to read
 Per-client notes: [`adapters/`](../adapters/README.md). None of them claims the
 client installs anything automatically.
 
+Before teaching, the agent identifies the course kind and stable ID, then runs scripts/onboarding.py status --kind professional --course biology-101 (adapt to the course). Every new course gets its own first-use interview; global defaults are reusable suggestions. It restores course-specific preferences and memory on subsequent sessions. See [first-use setup](onboarding.md). You may defer or study without saving.
+
 ## 3. Start a professional course
 
 ```bash

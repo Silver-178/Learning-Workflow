@@ -46,3 +46,4 @@ if ($LASTEXITCODE -ne 0) { throw "Environment doctor failed" }
 
 Write-Host "Learning Workflow installation, dependency check and doctor completed successfully."
 Write-Host "Next: read README.md, then load the root SKILL.md in your learning client."
+Write-Host "Ask your agent to set up Learning Workflow; first-use preferences are optional and local."

@@ -8,6 +8,21 @@ is described in [docs/versioning.md](docs/versioning.md).
 
 Nothing yet.
 
+## [0.1.5] - 2026-12-10
+
+A compatible feature update focused on first-use setup and course continuity.
+
+### Added
+
+- first-use setup for reusable global preferences and independent course onboarding, including practice, source materials, lecture and assessment formats. Confirmed course defaults and curated memory persist by kind and stable course ID; partial updates, deferral and restoration are scoped. Existing course databases and global preferences are preserved.
+- Reusable global defaults reduce repeated questions, but each course confirms its own materials, assessment requirements and output formats. Existing courses keep their original learning records.
+- Course memories are local-only and excluded from release archives. Preferences do not override evidence or assessment safety rules.
+- Both learning tracks use the same onboarding entry; installation remains non-interactive and no extra dependencies are required.
+
+### Verification boundary
+
+- Automated tests validate persistence, scope, restoration and compatibility. Actual host-native agent activation and adherence to the interview remain dependent on the client and model.
+
 ## [0.1.0] - 2026-12-09
 
 The first usable release of Learning Workflow. This is a regular `v0.1.0` release,

@@ -7,6 +7,10 @@ It helps you plan what to learn, study systematically, assess your own understan
 and return to earlier material over time. It is a **Skill package** — a folder of
 teaching rules plus small deterministic scripts — not a hosted service or a chatbot.
 
+## First-use setup
+
+After installation, ask your agent to set up Learning Workflow or start a course. Each new course gets its own interview about practice, question style, available materials and lecture/assessment formats. Reusable global defaults reduce repeated questions; confirmed course preferences and curated memory are stored independently and restored on return. Deferral and changes are scoped. See [first-use setup](docs/onboarding.md).
+
 ## Who is it for?
 
 | Learner | How the workflow helps |

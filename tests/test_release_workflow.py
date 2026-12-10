@@ -62,3 +62,12 @@ def test_v010_release_notes_are_present():
     notes = release_notes(ROOT, "v0.1.0")
     assert "first usable release" in notes.lower()
     assert "not a beta" in notes
+
+
+def test_v015_release_notes_are_present():
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    from publish_release import release_notes
+    notes = release_notes(ROOT, 'v0.1.5')
+    assert 'independent course onboarding' in notes
+    assert 'Existing course databases' in notes
+    assert 'local-only' in notes
