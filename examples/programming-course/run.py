@@ -51,6 +51,7 @@ def main() -> int:
 
         study = Study(root, "programming", "demo-course")
         try:
+            session = study.start_lesson()
             study.concept({"id": "c1", "title": "functions", "prerequisites": []})
             study.freeze({
                 "id": "q1", "concept": "c1", "prompt": "implement double(x)",
@@ -102,10 +103,13 @@ def main() -> int:
                 formal_refused = True
             assert formal_refused, "formal hidden assessment must stay closed"
 
+            completed = study.complete_lesson(session["id"])
             state = study.report()
             print(json.dumps({
                 "questions": len(state["questions"]),
                 "answered_questions": sum(1 for q in state["questions"] if q["attempted"]),
+                "lesson_number": completed["lesson_number"],
+                "completed_lessons": state["schedule"]["completed_lessons"],
                 "approval_required": refused,
                 "correct_submission_passed": passed["passed"],
                 "wrong_submission_passed": failed["passed"],

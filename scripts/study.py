@@ -1,4 +1,4 @@
-"""V1.1 learning state. One SQLite file per course, three tables, no service."""
+"""V0.2.1 learning state. One SQLite file per course, seven tables, no service."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime, timezone, timedelta
@@ -9,7 +9,9 @@ import re
 import sqlite3
 import sys
 import unicodedata
+import uuid
 from coach_adapter import ROOT, bounded, normalize_course_id
+from onboarding import ensure_schedule, schedule_status
 from blueprint import validate as validate_blueprint
 from course_context import context as course_history, existing_attempt_count
 from course_plan import SOURCE_TYPES, align as align_course, load_plan, save_plan
@@ -21,13 +23,43 @@ KINDS = {"professional","programming"}
 ROLES = {"basic","variant","transfer","delayed"}
 ASSISTANCE = {"solo","hinted","assisted"}
 ERRORS = {"concept","procedure","strategy","representation","recall","syntax","algorithm","debugging","careless","unknown"}
-SCHEMA = """
+BASE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS concepts(id TEXT PRIMARY KEY, body TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS questions(id TEXT PRIMARY KEY, concept TEXT NOT NULL REFERENCES concepts(id), body TEXT NOT NULL, created TEXT NOT NULL, invalid_reason TEXT);
 CREATE TABLE IF NOT EXISTS attempts(id TEXT PRIMARY KEY, question TEXT NOT NULL REFERENCES questions(id), body TEXT NOT NULL, submitted TEXT NOT NULL, grade TEXT, graded TEXT, remedy TEXT);
 CREATE INDEX IF NOT EXISTS attempt_question ON attempts(question, graded);
-PRAGMA user_version=1;
 """
+LESSON_SCHEMA = """
+CREATE TABLE study_sessions(
+    id TEXT PRIMARY KEY,
+    started TEXT NOT NULL,
+    completed TEXT,
+    lesson_number INTEGER NOT NULL UNIQUE CHECK(lesson_number > 0)
+);
+CREATE TABLE lesson_review_state(
+    item TEXT PRIMARY KEY REFERENCES questions(id),
+    due_lesson INTEGER NOT NULL CHECK(due_lesson > 0),
+    interval INTEGER NOT NULL CHECK(interval IN (1,2,4,8)),
+    repetitions INTEGER NOT NULL DEFAULT 0 CHECK(repetitions >= 0),
+    last_review_lesson INTEGER,
+    updated TEXT NOT NULL
+);
+CREATE TABLE lesson_review_attempts(
+    attempt_id TEXT PRIMARY KEY REFERENCES attempts(id),
+    item TEXT NOT NULL REFERENCES questions(id),
+    session_id TEXT NOT NULL REFERENCES study_sessions(id),
+    passed INTEGER NOT NULL CHECK(passed IN (0,1)),
+    at TEXT NOT NULL
+);
+CREATE INDEX lesson_review_session_item ON lesson_review_attempts(session_id, item, at);
+CREATE TABLE review_schedule_events(
+    attempt_id TEXT PRIMARY KEY REFERENCES attempts(id),
+    mode TEXT NOT NULL CHECK(mode IN ('day','lesson')),
+    at TEXT NOT NULL
+);
+CREATE INDEX review_schedule_mode_at ON review_schedule_events(mode, at);
+"""
+SCHEMA = BASE_SCHEMA + LESSON_SCHEMA + "PRAGMA user_version=2;"
 def pack(obj):
     return json.dumps(obj, ensure_ascii=False, sort_keys=True, separators=(",",":"), allow_nan=False)
 def unpack(s):
@@ -90,13 +122,16 @@ def source_check(src):
     return src
 
 class Study:
-    def __init__(self, root, kind, course, clock=None):
+    def __init__(self, root, kind, course, clock=None, *, persist_schedule=True):
         self.root = Path(root).resolve(strict=True)
         if kind not in KINDS:
             raise ValueError("invalid course kind")
         course = normalize_course_id(course)  # stable identity on case-insensitive Windows
         self.kind,self.course = kind,course
         self.clock = clock or (lambda: datetime.now(timezone.utc))
+        self.schedule = (ensure_schedule(self.root, kind, course) if persist_schedule
+                         else schedule_status(self.root, kind, course))
+        self.schedule_mode = self.schedule["mode"]
         folder = bounded(self.root,self.root/"data"/kind/course)
         folder.mkdir(parents=True,exist_ok=True)
         db = bounded(self.root,folder/"study.sqlite3")
@@ -111,26 +146,193 @@ class Study:
             raise ValueError(f"database is not a readable SQLite file: {exc}") from exc
         if version == 0:
             self.conn.executescript("BEGIN IMMEDIATE;"+SCHEMA+"COMMIT;")
+            self._assert_schema(2)
         elif version == 1:
-            self._assert_schema()
+            self._assert_schema(1)
+            self.conn.executescript(
+                "BEGIN IMMEDIATE;"+LESSON_SCHEMA+"PRAGMA user_version=2;COMMIT;")
+            self._assert_schema(2)
+            self._backfill_day_schedule_events()
+        elif version == 2:
+            self._assert_schema(2)
         else:
             self.conn.close()
             raise ValueError("unsupported schema version; refusing to modify the database")
 
     REQUIRED_TABLES = ("attempts","concepts","questions")
+    REQUIRED_TABLES_V2 = REQUIRED_TABLES + (
+        "study_sessions","lesson_review_state","lesson_review_attempts",
+        "review_schedule_events")
 
-    def _assert_schema(self):
-        """A version-1 database must already have its tables; never recreate them silently."""
+    def _assert_schema(self, version=2):
+        """A versioned database must already contain its required tables; never repair silently."""
         try:
             rows = self.conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         except sqlite3.DatabaseError as exc:
             self.conn.close()
             raise ValueError(f"database is unreadable: {exc}") from exc
         present = {row[0] for row in rows}
-        missing = [name for name in self.REQUIRED_TABLES if name not in present]
+        required = self.REQUIRED_TABLES if version == 1 else self.REQUIRED_TABLES_V2
+        missing = [name for name in required if name not in present]
         if missing:
             self.conn.close()
             raise ValueError("database is missing required tables: " + ", ".join(missing))
+    def _backfill_day_schedule_events(self):
+        rows = self.conn.execute(
+            "SELECT a.id,a.body,a.grade,a.graded,q.body AS question_body "
+            "FROM attempts a JOIN questions q ON q.id=a.question "
+            "WHERE a.grade IS NOT NULL AND q.invalid_reason IS NULL"
+        ).fetchall()
+        with self.tx():
+            for row in rows:
+                attempt = unpack(row["body"])
+                question = unpack(row["question_body"])
+                grade = unpack(row["grade"])
+                if (grade.get("valid") and question["recall"]
+                        and self.independent({"a": attempt, "q": question})):
+                    self.conn.execute(
+                        "INSERT OR IGNORE INTO review_schedule_events(attempt_id,mode,at) "
+                        "VALUES(?, 'day', ?)", (row["id"], row["graded"])
+                    )
+
+    def lesson_status(self):
+        completed = self.conn.execute(
+            "SELECT COUNT(*) FROM study_sessions WHERE completed IS NOT NULL"
+        ).fetchone()[0]
+        active = self.conn.execute(
+            "SELECT id,started,lesson_number FROM study_sessions "
+            "WHERE completed IS NULL ORDER BY started,id LIMIT 1"
+        ).fetchone()
+        maximum = self.conn.execute(
+            "SELECT COALESCE(MAX(lesson_number),0) FROM study_sessions"
+        ).fetchone()[0]
+        current = active["lesson_number"] if active else maximum + 1
+        return {
+            "mode": self.schedule_mode,
+            "completed_lessons": completed,
+            "current_lesson": current if self.schedule_mode == "lesson" else None,
+            "active_session": ({
+                "id": active["id"], "started": active["started"],
+                "lesson_number": active["lesson_number"],
+            } if active else None),
+        }
+
+    def _ensure_lesson_review_state(self, due_lesson):
+        anchors = self.conn.execute(
+            "SELECT id,body FROM questions WHERE invalid_reason IS NULL"
+        ).fetchall()
+        for row in anchors:
+            body = unpack(row["body"])
+            if body["recall"] and body["review_item"] == row["id"]:
+                self.conn.execute(
+                    "INSERT OR IGNORE INTO lesson_review_state"
+                    "(item,due_lesson,interval,repetitions,last_review_lesson,updated) "
+                    "VALUES(?,?,1,0,NULL,?)",
+                    (row["id"], due_lesson, self.now()),
+                )
+
+    def start_lesson(self, session_id=None):
+        if self.schedule_mode != "lesson":
+            raise ValueError("lesson sessions are available only in Lesson schedule mode")
+        requested = ident(session_id) if session_id is not None else None
+        with self.tx():
+            active = self.conn.execute(
+                "SELECT * FROM study_sessions WHERE completed IS NULL ORDER BY started,id LIMIT 1"
+            ).fetchone()
+            if active:
+                if requested is not None and requested != active["id"]:
+                    raise ValueError("another lesson is already active; resume or complete it first")
+                self._ensure_lesson_review_state(active["lesson_number"])
+                return {
+                    "id": active["id"], "lesson_number": active["lesson_number"],
+                    "started": active["started"], "resumed": True,
+                    "completed_lessons": self.lesson_status()["completed_lessons"],
+                }
+            maximum = self.conn.execute(
+                "SELECT COALESCE(MAX(lesson_number),0) FROM study_sessions"
+            ).fetchone()[0]
+            lesson_number = maximum + 1
+            sid = requested or uuid.uuid4().hex
+            started = self.now()
+            self.conn.execute(
+                "INSERT INTO study_sessions(id,started,completed,lesson_number) VALUES(?,?,NULL,?)",
+                (sid, started, lesson_number),
+            )
+            self._ensure_lesson_review_state(lesson_number)
+            return {
+                "id": sid, "lesson_number": lesson_number, "started": started,
+                "resumed": False, "completed_lessons": lesson_number - 1,
+            }
+
+    def complete_lesson(self, session_id=None):
+        if self.schedule_mode != "lesson":
+            raise ValueError("lesson sessions are available only in Lesson schedule mode")
+        requested = ident(session_id) if session_id is not None else None
+        with self.tx():
+            if requested is not None:
+                prior = self.conn.execute(
+                    "SELECT * FROM study_sessions WHERE id=?", (requested,)
+                ).fetchone()
+                if prior and prior["completed"] is not None:
+                    applied = self.conn.execute(
+                        "SELECT COUNT(DISTINCT item) FROM lesson_review_attempts WHERE session_id=?",
+                        (requested,),
+                    ).fetchone()[0]
+                    return {
+                        "id": prior["id"], "lesson_number": prior["lesson_number"],
+                        "completed": prior["completed"], "reviews_applied": applied,
+                        "already_completed": True,
+                    }
+            active = self.conn.execute(
+                "SELECT * FROM study_sessions WHERE completed IS NULL ORDER BY started,id LIMIT 1"
+            ).fetchone()
+            if active is None:
+                raise ValueError("there is no active lesson to complete")
+            if requested is not None and requested != active["id"]:
+                raise ValueError("session ID does not match the active lesson")
+            lesson_number = active["lesson_number"]
+            rows = self.conn.execute(
+                "SELECT item,passed,at FROM lesson_review_attempts "
+                "WHERE session_id=? ORDER BY at,attempt_id",
+                (active["id"],),
+            ).fetchall()
+            latest = {}
+            for row in rows:
+                latest[row["item"]] = row
+            applied = 0
+            for item, event in latest.items():
+                anchor = self.conn.execute(
+                    "SELECT invalid_reason FROM questions WHERE id=?", (item,)
+                ).fetchone()
+                if anchor is None or anchor["invalid_reason"] is not None:
+                    continue
+                state = self.conn.execute(
+                    "SELECT interval,repetitions FROM lesson_review_state WHERE item=?",
+                    (item,),
+                ).fetchone()
+                if state is None:
+                    raise ValueError("lesson review state is missing; refusing to advance its interval")
+                passed = bool(event["passed"])
+                interval = min(8, state["interval"] * 2) if passed else 1
+                repetitions = state["repetitions"] + 1 if passed else 0
+                self.conn.execute(
+                    "UPDATE lesson_review_state SET due_lesson=?,interval=?,repetitions=?,"
+                    "last_review_lesson=?,updated=? WHERE item=?",
+                    (lesson_number + interval, interval, repetitions, lesson_number,
+                     self.now(), item),
+                )
+                applied += 1
+            completed = self.now()
+            self.conn.execute(
+                "UPDATE study_sessions SET completed=? WHERE id=? AND completed IS NULL",
+                (completed, active["id"]),
+            )
+            return {
+                "id": active["id"], "lesson_number": lesson_number,
+                "completed": completed, "reviews_applied": applied,
+                "already_completed": False,
+            }
+
     def close(self):
         self.conn.close()
     def now(self):
@@ -251,6 +453,21 @@ class Study:
                     if norm(unpack(existing["body"])["prompt"])==norm(body["prompt"]):
                         raise ValueError("duplicate question prompt within concept")
                 self.conn.execute("INSERT INTO questions VALUES(?,?,?,?,NULL)",(qid,cid,pack(body),self.now()))
+            if self.schedule_mode == "lesson" and recall and body["review_item"] == qid:
+                active = self.conn.execute(
+                    "SELECT lesson_number FROM study_sessions WHERE completed IS NULL "
+                    "ORDER BY started,id LIMIT 1"
+                ).fetchone()
+                maximum = self.conn.execute(
+                    "SELECT COALESCE(MAX(lesson_number),0) FROM study_sessions"
+                ).fetchone()[0]
+                due_lesson = active["lesson_number"] + 1 if active else maximum + 1
+                self.conn.execute(
+                    "INSERT OR IGNORE INTO lesson_review_state"
+                    "(item,due_lesson,interval,repetitions,last_review_lesson,updated) "
+                    "VALUES(?,?,1,0,NULL,?)",
+                    (qid, due_lesson, self.now()),
+                )
         return self.question(qid)
     def question(self,qid):
         r=self.row("questions",qid)
@@ -403,7 +620,33 @@ class Study:
                 if unpack(ar2["grade"])!=result:
                     raise ValueError("concurrent grade conflict")
             else:
-                self.conn.execute("UPDATE attempts SET grade=?,graded=? WHERE id=?",(pack(result),self.now(),aid))
+                graded_at = self.now()
+                self.conn.execute("UPDATE attempts SET grade=?,graded=? WHERE id=?",(pack(result),graded_at,aid))
+                if (result["valid"] and qb["recall"]
+                        and self.independent({"a": ab, "q": qb})):
+                    self.conn.execute(
+                        "INSERT OR IGNORE INTO review_schedule_events(attempt_id,mode,at) "
+                        "VALUES(?,?,?)", (aid, self.schedule_mode, graded_at)
+                    )
+                if (self.schedule_mode == "lesson" and result["valid"]
+                        and qb["recall"] and self.independent({"a": ab, "q": qb})):
+                    active = self.conn.execute(
+                        "SELECT id,lesson_number FROM study_sessions WHERE completed IS NULL "
+                        "ORDER BY started,id LIMIT 1"
+                    ).fetchone()
+                    if active:
+                        item = qb["review_item"]
+                        state = self.conn.execute(
+                            "SELECT due_lesson FROM lesson_review_state WHERE item=?", (item,)
+                        ).fetchone()
+                        if state is None:
+                            raise ValueError("lesson review state is missing; start the lesson again to initialise it")
+                        if state["due_lesson"] <= active["lesson_number"]:
+                            self.conn.execute(
+                                "INSERT OR IGNORE INTO lesson_review_attempts"
+                                "(attempt_id,item,session_id,passed,at) VALUES(?,?,?,?,?)",
+                                (aid, item, active["id"], int(result["passed"]), graded_at),
+                            )
         return self.feedback(aid)
     def marking(self,aid):
         a=self.row("attempts",aid)
@@ -570,21 +813,57 @@ class Study:
                            "practice_progress":practice,"practice_check_due":check_due,
                            "last_evidence":ev[-1]["at"] if ev else None,
                            "stale":bool(ev and now-dt(ev[-1]["at"])>=timedelta(days=30))})
-        scheduler=Scheduler(desired_retention=0.9,enable_fuzzing=False)
         anchors={r["id"]:r for r in questions if unpack(r["body"])["recall"] and unpack(r["body"])["review_item"]==r["id"]}
-        for item,r in anchors.items():
-            card_id=int(hashlib.sha256((self.kind+"/"+self.course+"/"+item).encode()).hexdigest()[:12],16)
-            card=Card(card_id=card_id,due=dt(r["created"]))
-            logs=[]
-            for e in events:
-                if e["q"]["review_item"]!=item or not self.independent(e):
-                    continue
-                when=dt(e["at"])
-                rating=Rating.Good if e["g"]["passed"] else Rating.Again
-                card,log=scheduler.review_card(card,rating,when)
-                logs.append(log.to_dict())
-            cards[item]={"card":card.to_dict(),"reviews":logs,"due":iso(card.due),"is_due":card.due<=now}
-        return {"kind":self.kind,"course":self.course,"concepts":report,"mistakes":mistakes,
+        schedule = self.lesson_status()
+        if self.schedule_mode == "day":
+            scheduler=Scheduler(desired_retention=0.9,enable_fuzzing=False)
+            day_review_ids={row["attempt_id"] for row in self.conn.execute(
+                "SELECT attempt_id FROM review_schedule_events WHERE mode='day'")}
+            for item,r in anchors.items():
+                card_id=int(hashlib.sha256((self.kind+"/"+self.course+"/"+item).encode()).hexdigest()[:12],16)
+                card=Card(card_id=card_id,due=dt(r["created"]))
+                logs=[]
+                for e in events:
+                    if (e["id"] not in day_review_ids or e["q"]["review_item"]!=item
+                            or not self.independent(e)):
+                        continue
+                    when=dt(e["at"])
+                    rating=Rating.Good if e["g"]["passed"] else Rating.Again
+                    card,log=scheduler.review_card(card,rating,when)
+                    logs.append(log.to_dict())
+                cards[item]={"card":card.to_dict(),"reviews":logs,"due":iso(card.due),"is_due":card.due<=now}
+        else:
+            states={row["item"]:row for row in self.conn.execute("SELECT * FROM lesson_review_state")}
+            lesson_event_ids={row["attempt_id"] for row in self.conn.execute(
+                "SELECT attempt_id FROM review_schedule_events WHERE mode='lesson'")}
+            applied_rows={row["attempt_id"]:row for row in self.conn.execute(
+                "SELECT a.attempt_id,s.lesson_number,s.completed FROM lesson_review_attempts a "
+                "JOIN study_sessions s ON s.id=a.session_id")}
+            for item in anchors:
+                state=states.get(item)
+                due_lesson=state["due_lesson"] if state else schedule["current_lesson"]
+                interval=state["interval"] if state else 1
+                repetitions=state["repetitions"] if state else 0
+                last_review=state["last_review_lesson"] if state else None
+                logs=[]
+                for event in events:
+                    if (event["id"] not in lesson_event_ids
+                            or event["q"]["review_item"] != item
+                            or not self.independent(event)):
+                        continue
+                    applied=applied_rows.get(event["id"])
+                    logs.append({
+                        "lesson_number": applied["lesson_number"] if applied else None,
+                        "passed": bool(event["g"]["passed"]),
+                        "at": event["at"],
+                        "scheduled": applied is not None,
+                        "applied": bool(applied and applied["completed"] is not None),
+                    })
+                cards[item]={"due_lesson":due_lesson,"interval":interval,
+                             "repetitions":repetitions,"last_review_lesson":last_review,
+                             "reviews":logs,"is_due":due_lesson<=schedule["current_lesson"]}
+        return {"kind":self.kind,"course":self.course,"schedule":schedule,
+                "concepts":report,"mistakes":mistakes,
                 "review_items":cards,"pending_grades":pending,
                 "questions":[{"id":r["id"],"concept":r["concept"],"role":unpack(r["body"])["role"],"attempted":r["id"] in attempted} for r in questions],
                 "due":[k for k,v in cards.items() if v["is_due"]],
@@ -623,13 +902,21 @@ class Study:
                         core_priorities.add(cid)
         now=dt(self.now())
         queue=[]
-        def add(kind,ref,concept=None,cost=5,due=None):
-            queue.append({"action":kind,"ref":ref,"concept":concept,"minutes":cost,"due":due})
+        def add(kind,ref,concept=None,cost=5,due=None,due_lesson=None):
+            task={"action":kind,"ref":ref,"concept":concept,"minutes":cost,"due":due}
+            if due_lesson is not None:
+                task["due_lesson"]=due_lesson
+            queue.append(task)
         for aid in r["pending_grades"]:
             add("grade",aid,cost=3)
         qmap={x["id"]:x for x in r["questions"]}
-        for item in sorted(r["due"],key=lambda k:r["review_items"][k]["due"]):
-            add("recall",item,qmap[item]["concept"],3,r["review_items"][item]["due"])
+        for item in sorted(r["due"],key=lambda k:(r["review_items"][k].get("due") or "",
+                                                   r["review_items"][k].get("due_lesson") or 0)):
+            review=r["review_items"][item]
+            if self.schedule_mode == "lesson":
+                add("recall",item,qmap[item]["concept"],3,due_lesson=review["due_lesson"])
+            else:
+                add("recall",item,qmap[item]["concept"],3,review["due"])
         for m in r["mistakes"]:
             status=m["status"].removeprefix("practice-")
             if status=="closed": continue
@@ -664,7 +951,7 @@ class Study:
             if item["minutes"]<=remaining:
                 selected.append(item); remaining-=item["minutes"]
         result={"kind":self.kind,"course":self.course,"mode":mode,"minutes":minutes,
-                "days_to_exam":days,"tasks":selected,"estimated_remaining_minutes":remaining,
+                "schedule":r["schedule"],"days_to_exam":days,"tasks":selected,"estimated_remaining_minutes":remaining,
                 "deferred_count":len(queue)-len(selected),
                 "future_delayed":[{"attempt":m["attempt"],"due":m["due"]} for m in r["mistakes"] if m["due"] and dt(m["due"])>now],
                 "receipt":{"concepts":len(r["concepts"]),"valid_attempts":sum(c["attempts"] for c in r["concepts"]),
@@ -679,7 +966,7 @@ def main():
     p=argparse.ArgumentParser()
     p.add_argument("kind",choices=sorted(KINDS))
     p.add_argument("course")
-    p.add_argument("command",choices=["concept","freeze","question","submit","marking","grade","feedback","remedy","invalidate","report","plan","resume","check-lesson","master-plan","align","check-output"])
+    p.add_argument("command",choices=["concept","freeze","question","submit","marking","grade","feedback","remedy","invalidate","report","plan","resume","check-lesson","master-plan","align","check-output","lesson-start","lesson-complete","lesson-status"])
     p.add_argument("id",nargs="?")
     p.add_argument("--input",help="JSON file within project; '-' for stdin")
     p.add_argument("--trusted-code",action="store_true",help="explicit intent to execute trusted local practice only")
@@ -729,6 +1016,12 @@ def main():
             result=st.invalidate(a.id,obj["reason"])
         elif a.command=="plan":
             result=st.plan(obj or {})
+        elif a.command=="lesson-start":
+            result=st.start_lesson(a.id)
+        elif a.command=="lesson-complete":
+            result=st.complete_lesson(a.id)
+        elif a.command=="lesson-status":
+            result=st.lesson_status()
         else:
             result=st.report()
         print(pack(result))

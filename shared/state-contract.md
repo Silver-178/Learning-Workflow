@@ -1,5 +1,5 @@
 # 状态复用契约（P1 独立实现）
-逻辑类型 concepts / questions / attempts；不强制三张表。
+逻辑类型 concepts / questions / attempts；SQLite schema v2 另含 study_sessions / lesson_review_state / lesson_review_attempts / review_schedule_events。Day FSRS 和 Lesson 课次调度分开保存，不互相换算。
 concept: course_id, concept_id, version, prerequisites, mastery, review_item_refs.
 question: course_id, question_id, version, concept_refs, source_ref, frozen_rubric_ref, test_ref.
 attempt: attempt_id, course_id, question_id/version, timestamp, answer_ref, result, assistance, error_tags, evidence_ref, validity, review_event.

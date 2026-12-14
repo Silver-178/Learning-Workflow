@@ -8,6 +8,29 @@ is described in [docs/versioning.md](docs/versioning.md).
 
 Nothing yet.
 
+## [0.2.1] - 2026-12-14
+
+A compatible scheduling update adding per-course Day and Lesson rhythms.
+
+### Added
+
+- **Day / Lesson choice**: each course selects its own schedule. New courses default to Lesson; legacy v1 databases without a saved mode default to Day to preserve FSRS calendar behaviour. If a v2 database already has Lesson session history but its schedule file is missing, Lesson mode is inferred so an interrupted session remains resumable. The choice is persisted in data/<kind>/<course>/schedule.json.
+- **Lesson sessions**: explicit start/resume/status/complete commands. Interrupted sessions resume under the same ID and count only once when completed.
+- **Lesson review queue**: first recall is due next Lesson; successful reviews expand to 2, 4, then 8 Lessons; failure resets to the next Lesson. Only valid solo recall evidence advances intervals.
+- **SQLite schema v2 migration**: adds session, Lesson review and scheduler-mode event tables transactionally while preserving existing concepts, questions, attempts and Day/FSRS evidence.
+
+### Compatibility
+
+- Day mode retains the existing FSRS scheduler and calendar due dates.
+- Lesson scheduling is independent of Day/FSRS and never converts days into Lessons.
+- A course cannot change schedule mode while a Lesson session is active.
+- If a schedule file is lost after Lesson sessions exist, the mode is inferred as Lesson so an active session can be resumed.
+- Day and Lesson review histories remain isolated when switching modes.
+
+### Verification boundary
+
+- Automated migration, interval progression, failure reset, resume/idempotency, mode-switch guard, scheduler isolation and Day/FSRS regression tests are included. Actual learning effectiveness and native client Skill loading remain host- and learner-dependent.
+
 ## [0.2.0] - 2026-12-14
 
 A feature release adding autonomous no-materials study, single-source course master-plan alignment, and multi-platform output quality verification while keeping existing SQLite state (`PRAGMA user_version=1`), FSRS scheduling, grading, and onboarding contracts backward-compatible.

@@ -80,3 +80,12 @@ def test_v020_release_notes_are_present():
     assert 'no-materials' in notes.lower()
     assert 'course master plan' in notes.lower()
     assert 'output quality' in notes.lower()
+
+
+def test_v021_release_notes_are_present():
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    from publish_release import release_notes
+    notes = release_notes(ROOT, 'v0.2.1')
+    assert 'Day / Lesson choice' in notes
+    assert 'Lesson review queue' in notes
+    assert 'Day and Lesson review histories remain isolated' in notes

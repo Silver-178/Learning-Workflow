@@ -42,6 +42,7 @@ def test_e2e_no_materials_autonomous_study_loop(workspace):
     from onboarding import save as save_onboarding
     from output_quality import check_output
     from study import Study
+    from onboarding import save_schedule
 
     # 1. Onboarding in no-materials mode
     save_onboarding(workspace, {
@@ -95,6 +96,7 @@ def test_e2e_no_materials_autonomous_study_loop(workspace):
     assert pre["effective"]["output_target"] == "obsidian"
 
     # 4. Full study.py teaching, freeze, submit, grade, remedy, variant, delayed, FSRS loop
+    save_schedule(workspace, "professional", "linear-algebra", "day", confirmed=True)
     clock = Clock()
     st = Study(workspace, "professional", "linear-algebra", clock)
     try:

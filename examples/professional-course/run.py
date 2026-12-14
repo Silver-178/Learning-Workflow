@@ -38,6 +38,7 @@ def main() -> int:
 
         study = Study(root, "professional", "demo-course")
         try:
+            session = study.start_lesson()
             assert study.report()["concepts"] == [], "a new course starts empty"
             study.concept({"id": "c1", "title": "muscle contraction", "prerequisites": []})
 
@@ -79,6 +80,7 @@ def main() -> int:
                           "assistance": "solo", "confirmed": True})
             assert study.grade("a3")["grade"]["passed"] is True
 
+            completed = study.complete_lesson(session["id"])
             state = study.report()
             plan = study.plan({"mode": "exam", "minutes": 30, "exam_date": "2026-12-20"})
 
@@ -87,6 +89,8 @@ def main() -> int:
                 "questions": len(state["questions"]),
                 "answered_questions": sum(1 for q in state["questions"] if q["attempted"]),
                 "review_queue": len(state["review_items"]),
+                "lesson_number": completed["lesson_number"],
+                "completed_lessons": state["schedule"]["completed_lessons"],
                 "planned_tasks": len(plan["tasks"]),
                 "first_attempt_passed": first["passed"],
                 "wrong_attempt_passed": second["passed"],

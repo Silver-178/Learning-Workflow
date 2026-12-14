@@ -7,6 +7,7 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"scripts"))
 from study import Study
 from grade import run_public
+from onboarding import save_schedule
 
 class Clock:
     def __init__(self):
@@ -19,6 +20,7 @@ class Clock:
 @pytest.fixture
 def env(tmp_path):
     clock=Clock()
+    save_schedule(tmp_path,"professional","bio","day",confirmed=True)
     st=Study(tmp_path,"professional","bio",clock)
     st.concept({"id":"membrane","title":"Membrane transport"})
     yield st,clock,tmp_path

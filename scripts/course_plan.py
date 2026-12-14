@@ -11,7 +11,7 @@ import sys
 import tempfile
 
 from coach_adapter import normalize_course_id
-from onboarding import status as onboarding_status
+from onboarding import status as onboarding_status, schedule_status as onboarding_schedule_status
 from safe_paths import bounded, project_root
 
 SCHEMA_VERSION = 1
@@ -551,7 +551,7 @@ def _read_existing_study_report(root: Path, kind: str, course: str) -> dict | No
     if not db.is_file():
         return None
     from study import Study
-    st = Study(root, kind, course)
+    st = Study(root, kind, course, persist_schedule=False)
     try:
         return st.report()
     finally:
@@ -602,6 +602,7 @@ def align(
     local_files = _scan_local_materials(root, kind, course)
     ob_course = onboarding_status(root, kind=kind, course=course)
     ob_global = onboarding_status(root)
+    ob_schedule = onboarding_schedule_status(root, kind, course)
     report = study_report if study_report is not None else _read_existing_study_report(root, kind, course)
 
     course_prefs = ob_course["preferences"]
@@ -762,6 +763,7 @@ def align(
             "workflow_defaults",
         ],
         "effective": {
+            "schedule_mode": ob_schedule["mode"],
             "material_mode": eff_mode,
             "output_target": eff_output_target,
             "practice": eff_practice,
@@ -769,6 +771,7 @@ def align(
             "assessment_output": eff_assess,
         },
         "effective_sources": {
+            "schedule_mode": ob_schedule["source"],
             "material_mode": src_mode,
             "output_target": src_output_target,
             "practice": src_practice,
@@ -786,6 +789,7 @@ def align(
         "onboarding_status": {
             "course_status": ob_course["status"],
             "global_status": ob_global["status"],
+            "schedule": ob_schedule,
         },
         "starting_point": starting_point,
         "diagnostics": {

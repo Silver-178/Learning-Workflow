@@ -1,6 +1,5 @@
 # Learning Workflow
 
-
 <p align="center">
   <img src="assets/logo.png" alt="Learning Workflow logo" width="160">
 </p>
@@ -15,7 +14,7 @@ teaching rules plus small deterministic scripts — not a hosted service or a ch
 
 ## First-use setup
 
-After installation, ask your agent to set up Learning Workflow or start a course. Each new course gets its own interview about practice, available materials and lecture/assessment formats. Reusable global defaults reduce repeated questions; confirmed course preferences and curated memory are stored independently and restored on return. See [first-use setup](docs/onboarding.md).
+After installation, ask your agent to set up Learning Workflow or start a course. Each new course gets its own interview, including the choice between **Day** (calendar-based FSRS for regular long-term study) and **Lesson** (self-paced sessions; the default for new courses). Practice, question style, available materials and lecture/assessment formats are configured independently per course. Reusable global defaults reduce repeated questions; confirmed course preferences and curated memory are stored independently and restored on return. See [first-use setup](docs/onboarding.md).
 
 ## Who is it for?
 
@@ -30,9 +29,9 @@ The aim is independent understanding, not having an agent do the learning for yo
 The workflow structures learning and records evidence; it does not guarantee correct
 AI answers, exam results or learning gains.
 
-**Three things it does that a prompt alone does not:**
+**Four things it does that a prompt alone does not:**
 
-1. **Two learning tracks, one contract ? with or without local materials.**
+1. **Two learning tracks, one contract — with or without local materials.**
    `professional-study` for course material and exam prep, `programming-study`
    for code practice. Both share one teaching sequence and support
    `with_materials`, `partial_materials`, and autonomous `no_materials` study
@@ -42,7 +41,10 @@ AI answers, exam results or learning gains.
    authoritative `course_plan.json` per course, FSRS spaced review, pre-task
    5-point `align` checks, protected exam scope, questions frozen before you
    answer, and cross-process resume.
-3. **Multi-platform output quality & agent-neutral core.** Built-in output
+3. **Two review rhythms.** Choose calendar-based Day/FSRS or self-paced Lesson
+   scheduling. Lesson reviews progress by completed sessions, not elapsed days;
+   intervals expand after successful recall.
+4. **Multi-platform output quality & agent-neutral core.** Built-in output
    verification (`check-output`) adapts and read-back-checks Obsidian, Word
    (`.docx`), standard Markdown, and plain text deliverables. Per-client notes
    live in [`adapters/`](adapters/README.md); none is claimed to install
@@ -116,7 +118,7 @@ LICENSES/             third-party notices and licence texts
 
 | Path | Contents | In Git? |
 |---|---|---|
-| `data/` | course databases, caches, submissions, judge runs | never |
+| `data/` | course databases, schedule choices, caches, submissions, judge runs | never |
 | `memory/local/` | your profile and validated experience | never |
 | `memory/templates/` | blank read-only templates | yes |
 | `dist/` | local release builds | never |
@@ -128,13 +130,17 @@ LICENSES/             third-party notices and licence texts
 
 | Platform | Evidence actually completed | Status |
 |---|---|---|
-| Windows 11 + Python 3.13 | v0.2.0 local: 406 passed, 7 skipped, 0 failed; pip check, doctor, both examples, hygiene scan and reproducible preview-artifact verification. | **v0.2.0 locally verified** |
-| Windows + Python 3.12 | Previous cross-platform baseline | **not yet re-run for v0.2.0** |
-| Ubuntu + Python 3.12 / 3.13 | Previous cross-platform baseline | **not yet re-run for v0.2.0** |
-| macOS + Python 3.12 / 3.13 | Previous cross-platform baseline | **not yet re-run for v0.2.0** |
+| Windows 11 + Python 3.13 | v0.2.1: 419 passed, 7 skipped; pip check, doctor, examples, hygiene, CLI smoke and preview-artifact verification. Earlier v0.2.0 install lifecycle also passed. | **v0.2.1 locally verified** |
+| Windows + Python 3.12 | v0.2.0 test suite | **previous CI baseline only** |
+| Ubuntu + Python 3.12 / 3.13 | v0.2.0 tests, dependency checks and install lifecycle | **previous CI baseline only** |
+| macOS + Python 3.12 / 3.13 | v0.2.0 tests, dependency checks and install lifecycle | **previous CI baseline only** |
 
 [GitHub Actions run 48261083940](https://github.com/Silver-178/Learning-Workflow/actions/runs/48261083940)
-completed with 12/12 jobs passing for an earlier release baseline. Cross-platform CI for v0.2.0 has not yet run. Native skill loading in recipient clients and real-learner outcomes also remain unverified. See [docs/platform-compatibility.md](docs/platform-compatibility.md) for the evidence.
+completed with **12/12 jobs passing** for the v0.2.0 baseline across Windows, Ubuntu and macOS.
+The new v0.2.1 scheduler changes have been verified locally on Windows 11 / Python 3.13;
+cross-platform CI for v0.2.1 has **not yet run**. Native skill loading in recipient
+clients and real-learner outcomes also remain unverified. See
+[docs/platform-compatibility.md](docs/platform-compatibility.md) for the evidence.
 
 ## Update and uninstall
 

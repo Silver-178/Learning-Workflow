@@ -30,7 +30,7 @@ def test_a_fresh_course_creates_the_schema(tmp_path):
 
     study = Study(tmp_path, "programming", "demo")
     try:
-        assert study.conn.execute("PRAGMA user_version").fetchone()[0] == 1
+        assert study.conn.execute("PRAGMA user_version").fetchone()[0] == 2
     finally:
         study.close()
 

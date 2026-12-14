@@ -14,12 +14,13 @@ On explicit installation setup, run scripts/onboarding.py status for reusable
 global defaults. Before every structured learning session, identify the selected
 workflow and stable course ID (the same as study.py), then run
 scripts/onboarding.py status --kind <kind> --course <id>. Follow docs/onboarding.md.
-Every new course gets its own short interview about practice, course materials,
-and lecture/assessment formats; offer existing defaults for confirmation rather
+Every new course gets its own short interview about its schedule mode (Day or
+Lesson; new courses default to Lesson), practice, course materials, and
+lecture/assessment formats; offer existing defaults for confirmation rather
 than repeat known answers. Restore configured courses without interviewing again.
 Deferral is scoped to one course or global setup. Save confirmed course
 preferences and curated course memory via onboarding.py, not shared source.
-Use course-specific `align`, `report`, and `plan` for actual progress and single-source master-plan alignment. Follow `shared/autonomous-study.md` for `with_materials`, `partial_materials`, and `no_materials` modes: precedence is current explicit request → course config → course master plan & existing authoritative materials → global defaults → workflow defaults. Share general preferences and explicitly relevant cross-course knowledge, not unrelated materials, attempts or memory by default. The current request and safety/evidence rules take precedence. Ordinary factual questions never trigger this setup.
+Use course-specific `align`, `report`, and `plan` for actual progress and single-source master-plan alignment. In Lesson mode, start or resume one session with `lesson-start`, complete it with `lesson-complete`, and inspect interrupted progress with `lesson-status`; a session counts only when completed. Day mode keeps calendar-based FSRS. Follow `shared/autonomous-study.md` for `with_materials`, `partial_materials`, and `no_materials` modes: precedence is current explicit request → course config → course master plan & existing authoritative materials → global defaults → workflow defaults. Share general preferences and explicitly relevant cross-course knowledge, not unrelated materials, attempts or memory by default. The current request and safety/evidence rules take precedence. Ordinary factual questions never trigger this setup.
 
 ## 1. Pick exactly one workflow
 
@@ -34,7 +35,7 @@ Never load both. Never activate this workflow for an ordinary question.
 | Level | Meaning | When the condition holds |
 |---|---|---|
 | **P0 — always** | The chosen workflow and `shared/learning-core.md` are mandatory before any teaching. | Every learning turn. If you have not read them, you are not ready to answer. |
-| **P1 — stage-bound** | The resources, scripts and checks the current stage requires must actually run. | `align`, `report` and `plan` before choosing material; `master-plan` when creating or updating the course plan; `concept` before a new topic; `freeze` before an assessment; `submit` for the learner's real answer; `remedy` after a failed attempt; `check-output` before delivering generated study documents. |
+| **P1 — stage-bound** | The resources, scripts and checks the current stage requires must actually run. | `align`, `report` and `plan` before choosing material; `lesson-start`/`lesson-status`/`lesson-complete` in Lesson mode; `master-plan` when creating or updating the course plan; `concept` before a new topic; `freeze` before an assessment; `submit` for the learner's real answer; `remedy` after a failed attempt; `check-output` before delivering generated study documents. |
 | **P2 — conditional** | Supplementary modules, executed only when their condition is true. | `shared/autonomous-study.md` when organizing no-materials/partial-materials retrieval, conflicts or master plan; `shared/output-standards.md` when producing handouts/tables/charts; `shared/assessment-rules.md` when grading; `shared/runtime-guide.md` when you need a command or JSON contract; the coach adapter when course material must be extracted. |
 
 Do not load unrelated courses, the other workflow, or the whole upstream tree.

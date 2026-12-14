@@ -39,6 +39,7 @@ def run_cli(root: Path, *args: str, stdin: str | None = None) -> subprocess.Comp
 
 def test_professional_course_loop(tmp_path):
     from study import Study
+    from onboarding import save_schedule
 
     root = project(tmp_path)
     materials = root / "data" / "professional" / "pe-demo" / "materials"
@@ -47,6 +48,7 @@ def test_professional_course_loop(tmp_path):
         "# Chapter 1\n\nMuscle contraction requires ATP binding to myosin.\n", encoding="utf-8"
     )
 
+    save_schedule(root, "professional", "pe-demo", "day", confirmed=True)
     study = Study(root, "professional", "pe-demo")
     try:
         # 1. empty course restores cleanly

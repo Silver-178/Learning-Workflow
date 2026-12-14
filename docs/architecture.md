@@ -52,23 +52,34 @@ reported instead of worked around.
 | `concepts` | one row per knowledge point, with prerequisites |
 | `questions` | frozen prompts, sources, answers or rubrics, test hashes |
 | `attempts` | the learner's real submission, assistance level, grade |
+| `study_sessions` | Lesson start/resume/completion and the monotonically increasing Lesson number |
+| `lesson_review_state` | per-anchor Lesson interval, next due Lesson and successful repetitions |
+| `lesson_review_attempts` | eligible solo recall grades bound to the active Lesson session |
+| `review_schedule_events` | whether each eligible recall grade belongs to Day/FSRS or Lesson scheduling |
 
-Everything else — mastery, mistake book, review queue, plan — is **derived** on
-read. There is no second copy of the truth to drift.
-
-FSRS scheduling lives in the same database. Delayed re-checks are scheduled, not
-simulated: a review that is not due cannot be marked done.
+Mastery and the mistake book remain derived from attempts. Day review cards are
+replayed through FSRS; Lesson review state is updated transactionally only when
+a session is explicitly completed. The two schedulers are independent.
 
 When a course defines a master plan, it lives in one file per course:
 `data/<kind>/<course>/course_plan.json` (validated and written atomically by
 `scripts/course_plan.py`). It holds `material_mode` (`with_materials`,
 `partial_materials`, or `no_materials`), protected goals and exam scope, curated
 sources with epistemic status (`verified`, `inferred`, `disputed`), the unit
-prerequisite DAG (`knowledge_map`), conflicts, and knowledge gaps.
-`study.py align` performs a read-only 5-point check before teaching, and
-`study.py check-output` (`scripts/output_quality.py`) validates generated
-handouts and `.md`/`.docx` files against the resolved target platform
-(`obsidian`, `word`, `markdown`, or `plain_text`).
+prerequisite DAG (`knowledge_map`), conflicts, and knowledge gaps. The per-course
+Day/Lesson choice is stored separately in `data/<kind>/<course>/schedule.json`;
+it does not enter or overwrite the master plan. `study.py align`
+performs a read-only 5-point check before teaching, and `study.py check-output`
+(`scripts/output_quality.py`) validates generated handouts and `.md`/`.docx` files
+against the resolved target platform (`obsidian`, `word`, `markdown`, or
+`plain_text`).
+
+Day-mode FSRS scheduling and Lesson-mode scheduling live in the same per-course
+database. Day mode uses calendar timestamps. Lesson mode counts completed
+sessions only: the first recall is due next Lesson, then successful reviews
+expand to 2, 4 and 8 Lessons; failure resets to the next Lesson. An interrupted
+session resumes under the same ID and does not advance the counter. A review
+that is not due cannot be marked done.
 
 ## Execution boundary
 

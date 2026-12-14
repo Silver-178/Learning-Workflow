@@ -1,6 +1,5 @@
 # Learning Workflow（中文说明）
 
-
 <p align="center">
   <img src="assets/logo.png" alt="Learning Workflow logo" width="160">
 </p>
@@ -9,7 +8,7 @@
 **不止于问答，而是系统学习。**
 
 Learning Workflow 是一个开源、本地优先的 AI Agent 结构化学习工作流。
-它帮助学习者规划课程、系统学习、独立考核和长期复习，将零散的 AI 问答组织成可持续的学习过程。
+它帮助学习者规划课程、系统学习、独立考核和长期复习，将零散的 AI 问答组织成可持续的学习过程。每门课程可选择按日历推进的 Day/FSRS，或按完成课次推进的 Lesson 自主节奏（新课程默认 Lesson）。
 它是一个 **Skill 包**：一组教学规则加若干小型确定性脚本，不是云服务，也不是聊天机器人。
 
 ## 适合谁？
@@ -24,14 +23,15 @@ Learning Workflow 是一个开源、本地优先的 AI Agent 结构化学习工�
 目标是帮助你独立理解和运用知识，而不是让 Agent 代替你学习。
 工作流负责组织教学流程与记录学习证据，不保证 AI 回答正确、考试成绩或学习效果。
 
-**它做了三件单靠提示词做不到的事：**
+**它做了四件单靠提示词做不到的事：**
 
 1. **双通道，同一套契约，兼顾有资料与无资料自主学习。** `professional-study`
    面向课程与考试，`programming-study` 面向代码练习。两者共享同一套教学顺序，
    支持**有资料**、**部分资料**与**无资料**（主动检索权威来源并交叉验证、区分已验证/推断/争议）三种模式。
 2. **可以相信的状态与单一权威总规划。** 每门课一个 SQLite 库加一份唯一
    `course_plan.json`，任务前五项 `align` 对齐、考试范围变更受保护、FSRS 间隔复习、出题先冻结、跨进程恢复。
-3. **多平台输出质检与客户端中立。** 内置 `check-output` 按 Obsidian、Word（`.docx`）、Markdown 与纯文本适配并做真实文件读回验收；各客户端的接入说明在 [`adapters/`](adapters/README.md)，且**均未声称可以自动安装**。
+3. **双节奏复习。** Day 按日历和 FSRS 规划长期复习；Lesson 按完成的学习会话推进，复习间隔 1→2→4→8 课，答错回到下一课复习。
+4. **多平台输出质检与客户端中立。** 内置 `check-output` 按 Obsidian、Word（`.docx`）、Markdown 与纯文本适配并做真实文件读回验收；各客户端的接入说明在 [`adapters/`](adapters/README.md)，且**均未声称可以自动安装**。
 
 ## 快速开始
 
@@ -64,7 +64,7 @@ python examples/programming-course/run.py
 
 ## 一次学习的流程
 
-1. 先用 `align`、`report` / `plan` 对齐单一总规划、知识地图、现有资料、状态与偏好。
+1. 先用 `align`、`report` / `plan` 对齐单一总规划、知识地图、现有资料、状态与偏好；Lesson 模式在开始学习前启动或恢复课次，结束时显式完成，Day 模式无需会话命令。
 2. 根据你的既有证据，决定讲解、回忆还是测评（基于本地资料或交叉验证的外部来源）。
 3. 出题前冻结题目与评分标准。
 4. 你作答之后才评分，评分对冻结标准。
@@ -75,13 +75,13 @@ python examples/programming-course/run.py
 
 ## 首次使用设置
 
-安装后可先设置通用偏好，也可直接开始学科。每门新学科独立引导试题需求及风格、PDF/PPT/教材及资料范围、讲义与试题格式。已有通用偏好可确认沿用，不重复提问；学科独立保存配置、学习经验和引导状态，返回该学科时自动恢复。通用配置在 memory/local/LEARNING_PREFERENCES.json，学科记忆在 memory/local/courses/，原有学习记录不变。允许按学科暂缓、修改或有意共享知识，不混合成绩与资料。详见 [首次使用引导](docs/onboarding.md)。
+安装后可先设置通用偏好，也可直接开始学科。每门新学科独立选择 Day 或 Lesson（默认 Lesson），再引导试题需求及风格、PDF/PPT/教材及资料范围、讲义与试题格式。已有通用偏好可确认沿用，不重复提问；学科独立保存配置、学习经验和引导状态，返回该学科时自动恢复。通用配置在 memory/local/LEARNING_PREFERENCES.json，学科记忆在 memory/local/courses/，原有学习记录不变。允许按学科暂缓、修改或有意共享知识，不混合成绩与资料。详见 [首次使用引导](docs/onboarding.md)。
 
 ## 数据放在哪里
 
 | 路径 | 内容 | 是否入库 |
 |---|---|---|
-| `data/` | 课程数据库、缓存、提交、判题产物 | 永不 |
+| `data/` | 课程数据库、Day/Lesson 选择、缓存、提交、判题产物 | 永不 |
 | `memory/local/` | 你的画像与已验证经验 | 永不 |
 | `memory/templates/` | 只读空白模板 | 是 |
 | `dist/` | 本地发行构建 | 永不 |
@@ -93,13 +93,16 @@ python examples/programming-course/run.py
 
 | 平台 | 已完成的验证 | 状态 |
 |---|---|---|
-| Windows 11 + Python 3.13 | v0.2.0 本机：406 项通过、7 项跳过、0 项失败；依赖、体检、两个示例、隐私扫描和可复现预览制品验证均通过。 | **v0.2.0 本机已验证** |
-| Windows + Python 3.12 | 此前跨平台基线 | **尚未针对 v0.2.0 重跑** |
-| Ubuntu + Python 3.12 / 3.13 | 此前跨平台基线 | **尚未针对 v0.2.0 重跑** |
-| macOS + Python 3.12 / 3.13 | 此前跨平台基线 | **尚未针对 v0.2.0 重跑** |
+| Windows 11 + Python 3.13 | v0.2.1：419 项通过、7 项跳过；依赖、体检、示例、隐私扫描、CLI 冒烟和预览制品验证均通过。此前 v0.2.0 安装生命周期也已通过。 | **v0.2.1 本机已验证** |
+| Windows + Python 3.12 | v0.2.0 测试套件 | **仅有此前 CI 基线** |
+| Ubuntu + Python 3.12 / 3.13 | v0.2.0 测试、依赖检查和安装生命周期 | **仅有此前 CI 基线** |
+| macOS + Python 3.12 / 3.13 | v0.2.0 测试、依赖检查和安装生命周期 | **仅有此前 CI 基线** |
 
 [GitHub Actions 运行 48261083940](https://github.com/Silver-178/Learning-Workflow/actions/runs/48261083940)
-已完成，早期版本基线为 12/12 个 job 通过。v0.2.0 尚未运行新一轮跨平台 CI。接收方客户端的原生 Skill 加载与真实学习者效果仍未验证。详见 [docs/platform-compatibility.md](docs/platform-compatibility.md)。
+已完成，**12/12 个 job 全部通过**，但该次运行验证的是 v0.2.0 基线。
+v0.2.1 的新调度功能目前已在 Windows 11 / Python 3.13 本机验证；
+**v0.2.1 尚未运行跨平台 CI**。接收方客户端的原生 Skill 加载与真实学习者效果也仍未验证。
+详见 [docs/platform-compatibility.md](docs/platform-compatibility.md)。
 
 ## 更新与卸载
 

@@ -16,7 +16,7 @@ Before presenting an assessment, freeze its prompt, source, rubric or public tes
 
 Only execute code and tests when the learner explicitly confirms that the submitted code and tests are trusted and authorizes execution. Use the explicit trusted-public-practice path. Public pytest execution is not a sandbox; do not execute unknown or hostile code. Formal hidden coding assessment remains disabled.
 
-After a failed attempt, diagnose the evidence, provide a targeted remedy, create a genuinely different same-family variant, and schedule delayed retesting. Keep original attempts immutable. Use FSRS for recallable concepts and APIs; use new variants, transfer tasks, and periodic checks for application skills.
+After a failed attempt, diagnose the evidence, provide a targeted remedy, create a genuinely different same-family variant, and schedule delayed retesting. Keep original attempts immutable. In Day mode, use calendar-based FSRS for recallable concepts and APIs. In Lesson mode, use the completed-session counter and the 1→2→4→8 Lesson interval schedule. Start/resume a Lesson before structured work and complete it at the end; an interrupted session is resumed, not counted twice. Use new variants, transfer tasks, and periodic checks for application skills.
 
 Use Exercism practice material when present, or create public tests under data/programming/<course-id>/public-tests/. A different test hash is necessary but does not prove semantic independence; the learner or tutor must review the new task.
 

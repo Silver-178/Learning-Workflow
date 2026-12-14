@@ -33,8 +33,9 @@ During initial 0.x development, compatible feature bundles may use a patch-numbe
 - The database carries `PRAGMA user_version`. A build refuses any version it
   does not understand rather than repairing it.
 - A version bump that changes the schema must ship a migration and a test that
-  reads an old database. V0.2.0 keeps SQLite `user_version=1`, the existing
-  FSRS scheduler, grading and onboarding contracts backward-compatible.
+  reads an old database. V0.2.1 migrates SQLite user_version=1 to 2 by adding
+  Lesson session/review tables and scheduler-mode events transactionally; the
+  existing concepts, questions and attempts remain intact.
 - Historical archives are read-only evidence. A new build may read an older
   archive; it may not rewrite one.
 

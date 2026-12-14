@@ -34,7 +34,7 @@ Open your agent with this folder as the project, then ask it to read
 Per-client notes: [`adapters/`](../adapters/README.md). None of them claims the
 client installs anything automatically.
 
-Before teaching, the agent identifies the course kind and stable ID, then runs scripts/onboarding.py status --kind professional --course biology-101 (adapt to the course). Every new course gets its own first-use interview; global defaults are reusable suggestions. It restores course-specific preferences and memory on subsequent sessions. See [first-use setup](onboarding.md). You may defer or study without saving.
+Before teaching, the agent identifies the course kind and stable ID, then runs scripts/onboarding.py status --kind professional --course biology-101 (adapt to the course). Every new course gets its own first-use interview, including Day or Lesson (new courses default to Lesson; legacy v1 databases default to Day; v2 databases with Lesson session history recover Lesson mode if the schedule file is missing). Global defaults are reusable suggestions. It restores course-specific preferences and memory on subsequent sessions. See [first-use setup](onboarding.md). You may defer or study without saving.
 
 ## 3. Start a professional course
 
@@ -51,7 +51,12 @@ data/professional/biology-101/materials/ch1.md
 .venv/Scripts/python.exe scripts/study.py professional biology-101 report
 .venv/Scripts/python.exe scripts/study.py professional biology-101 plan
 
-# 4. optional: validate generated handouts or exported .md/.docx files
+# 4. Lesson mode only: start/resume, then complete the session when finished
+.venv/Scripts/python.exe scripts/study.py professional biology-101 lesson-start
+.venv/Scripts/python.exe scripts/study.py professional biology-101 lesson-status
+.venv/Scripts/python.exe scripts/study.py professional biology-101 lesson-complete
+
+# 5. optional: validate generated handouts or exported .md/.docx files
 .venv/Scripts/python.exe scripts/output_quality.py --platform obsidian --file data/professional/biology-101/outputs/ch1.md --kind professional --course biology-101
 ```
 

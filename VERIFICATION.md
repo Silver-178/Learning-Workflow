@@ -13,6 +13,12 @@ of a claim here means it was not verified.
 
 ## Recorded results
 
+- Local suite for v0.2.1 on Windows 11 with CPython 3.13.17: **419 passed, 7 skipped, 0 failed**. Coverage includes SQLite v1→v2 migration and legacy Day-history backfill, new-course Lesson default, legacy Day fallback, Lesson interval expansion/reset, session resume/idempotency, missing-schedule recovery, active-session mode-switch guard, Day/Lesson history isolation, read-only alignment, and v0.2.1 release-note/builder-default checks.
+- v0.2.1 CLI smoke passed: selected Lesson through onboarding, started/status-checked/completed a session, switched to Day, and verified the resulting report in a disposable workspace.
+- v0.2.1 environment checks passed: pip check, doctor, both Lesson-aware examples, hygiene scan (**154 files, 0 findings**), and git diff --check.
+- A local v0.2.1 preview archive was built twice from a full snapshot of the working tree (including the new, still-untracked v0.2.0 source files); both builds were byte-identical. Archive: `dist/learning-workflow-v0.2.1.zip`; 164 source files; SHA-256 `e6de6af9100250d60d5eb28e309830bbc0f2939215035a9e1b389085dcdd3ff3`. Independent `verify_release.py` returned PASS with 0 violations. The manifest has no Git commit provenance and the archive is explicitly `PREVIEW_NOT_DISTRIBUTABLE`; it is for local testing only.
+- The local source tree was updated for v0.2.1. No Git commit, tag, public release, or v0.2.1 CI run was created; the pre-existing uncommitted v0.2.0 work was preserved.
+
 - Local suite for v0.2.0 on Windows 11 with CPython 3.13.17: **406 passed, 7 skipped, 0 failed** (including all v0.2.0 autonomous-study, master-plan/alignment, and multi-platform output-quality tests plus all single-`SKILL.md` entry checks after removing the leftover untracked `dist/v015-a/extracted` scratch directory).
 - `pip check`, `scripts/doctor.py` (`PASS`), `scripts/hygiene_check.py . --json` (`PASS`, 153 files scanned, 0 findings), and both `examples/professional-course/run.py` and `examples/programming-course/run.py` passed.
 - Reproducible v0.2.0 preview release build in a clean temporary directory (excluding `.git` and local `dist/`) produced byte-identical archives (`file_count=163`), and both `build_release.py` check and `verify_release.py` returned `PASS`.

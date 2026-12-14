@@ -207,3 +207,8 @@ def test_the_build_refuses_a_root_that_is_not_this_project(tmp_path):
     (fake / "scripts").mkdir(parents=True)
     with pytest.raises(ValueError):
         build(fake, tmp_path / "out", "v0.1.0")
+
+
+def test_cli_defaults_to_current_v021_version():
+    source = (ROOT / "scripts" / "build_release.py").read_text(encoding="utf-8")
+    assert 'parser.add_argument("--version", default="v0.2.1")' in source

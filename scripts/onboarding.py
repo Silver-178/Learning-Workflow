@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 from pathlib import Path
+import sqlite3
 import sys
 import tempfile
 
@@ -19,6 +20,8 @@ MAX_TEXT = 2000
 MAX_BYTES = 131072
 MAX_MEMORY = 12000
 KINDS = ("professional", "programming")
+SCHEDULE_NAME = "schedule.json"
+SCHEDULE_MODES = {"day", "lesson"}
 
 
 def empty():
@@ -53,6 +56,122 @@ def course_path(root, kind, course):
     # Reuse the global memory guard; only one validated course file is opened.
     local = local_path(root, NAME).parent
     return bounded(Path(root).resolve(), local / "courses" / kind / (course + ".json"))
+
+
+
+def schedule_path(root, kind, course):
+    if kind not in KINDS:
+        raise ValueError("invalid course kind")
+    course = normalize_course_id(course)
+    base = Path(root).resolve()
+    return bounded(base, base / "data" / kind / course / SCHEDULE_NAME)
+
+
+def _has_active_lesson(root, kind, course):
+    db = bounded(Path(root).resolve(), Path(root).resolve() / "data" / kind /
+                 normalize_course_id(course) / "study.sqlite3")
+    if not db.is_file():
+        return False
+    try:
+        connection = sqlite3.connect(str(db), timeout=5)
+        try:
+            tables = {row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+            if "study_sessions" not in tables:
+                return False
+            return connection.execute(
+                "SELECT 1 FROM study_sessions WHERE completed IS NULL LIMIT 1"
+            ).fetchone() is not None
+        finally:
+            connection.close()
+    except sqlite3.DatabaseError as exc:
+        raise ValueError(f"cannot verify active lesson before changing schedule mode: {exc}") from exc
+
+
+def _has_lesson_history(root, kind, course):
+    db = bounded(Path(root).resolve(), Path(root).resolve() / "data" / kind /
+                 normalize_course_id(course) / "study.sqlite3")
+    if not db.is_file():
+        return False
+    try:
+        connection = sqlite3.connect(str(db), timeout=5)
+        try:
+            tables = {row[0] for row in connection.execute(
+                "SELECT name FROM sqlite_master WHERE type='table'")}
+            if "study_sessions" not in tables:
+                return False
+            return connection.execute(
+                "SELECT 1 FROM study_sessions LIMIT 1"
+            ).fetchone() is not None
+        finally:
+            connection.close()
+    except sqlite3.DatabaseError as exc:
+        raise ValueError(f"cannot infer missing schedule mode from course database: {exc}") from exc
+
+
+def schedule_status(root, kind, course):
+    target = schedule_path(root, kind, course)
+    if not target.exists():
+        db = target.parent / "study.sqlite3"
+        has_history = _has_lesson_history(root, kind, course) if db.is_file() else False
+        legacy = db.is_file()
+        mode = "lesson" if has_history or not legacy else "day"
+        source = ("existing_lesson_history_default" if has_history else
+                  "legacy_day_default" if legacy else "new_course_lesson_default")
+        return {
+            "mode": mode,
+            "source": source,
+            "choice_required": True,
+            "path": target.relative_to(Path(root).resolve()).as_posix(),
+        }
+    try:
+        with target.open("rb") as handle:
+            state = decode(handle.read(MAX_BYTES + 1))
+    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+        raise ValueError(f"invalid course schedule configuration; refusing to overwrite: {exc}") from exc
+    if (not isinstance(state, dict) or set(state) != {"schema_version", "mode"}
+            or type(state["schema_version"]) is not int or state["schema_version"] != 1
+            or state["mode"] not in SCHEDULE_MODES):
+        raise ValueError("invalid or unsupported course schedule configuration; refusing to overwrite")
+    return {
+        "mode": state["mode"],
+        "source": "saved",
+        "choice_required": False,
+        "path": target.relative_to(Path(root).resolve()).as_posix(),
+    }
+
+
+def save_schedule(root, kind, course, mode, *, confirmed=False):
+    if confirmed is not True:
+        raise ValueError("explicit learner confirmation required")
+    if mode not in SCHEDULE_MODES:
+        raise ValueError("schedule mode must be day or lesson")
+    current = schedule_status(root, kind, course)
+    if current["mode"] != mode and _has_active_lesson(root, kind, course):
+        raise ValueError("finish or resume the active lesson before changing schedule mode")
+    target = schedule_path(root, kind, course)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    payload = (json.dumps({"schema_version": 1, "mode": mode},
+                          ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+    if len(payload) > MAX_BYTES:
+        raise ValueError("schedule configuration exceeds size limit")
+    fd, temporary = tempfile.mkstemp(prefix=".schedule-", suffix=".tmp", dir=target.parent)
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(payload)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(temporary, schedule_path(root, kind, course))
+    finally:
+        Path(temporary).unlink(missing_ok=True)
+    return schedule_status(root, kind, course)
+
+
+def ensure_schedule(root, kind, course):
+    state = schedule_status(root, kind, course)
+    if state["source"] != "saved":
+        state = save_schedule(root, kind, course, state["mode"], confirmed=True)
+    return state
 
 
 def target_path(root, kind=None, course=None):
@@ -100,11 +219,14 @@ def status(root, kind=None, course=None):
     if kind is not None:
         defaults = load(root)["preferences"]
         suggestions = {k: defaults[k] for k in FIELDS if k != "materials"}
+        schedule = schedule_status(root, kind, course)
         result.update({
             "kind": kind, "course": normalize_course_id(course),
             "suggested_defaults": suggestions,
             "effective_preferences": {k: prefs[k] if prefs[k] is not None
                                       else suggestions.get(k) for k in FIELDS},
+            "schedule": schedule,
+            "schedule_mode": schedule["mode"],
         })
     return result
 
@@ -169,10 +291,12 @@ def remember(root, summary, *, confirmed=False, kind=None, course=None):
 
 def main():
     parser = argparse.ArgumentParser(description="Read or update confirmed local learning defaults.")
-    parser.add_argument("command", choices=("status", "save", "defer", "remember"))
+    parser.add_argument("command", choices=("status", "save", "defer", "remember", "schedule"))
     parser.add_argument("--root", default=str(Path(__file__).resolve().parents[1]))
     parser.add_argument("--kind", choices=KINDS)
     parser.add_argument("--course", help="stable course ID, same as study.py")
+    parser.add_argument("--mode", choices=("day", "lesson"),
+                        help="course review schedule mode; requires --confirm")
     parser.add_argument("--confirm", action="store_true",
                         help="learner explicitly confirmed the exact change")
     args = parser.parse_args()
@@ -182,6 +306,11 @@ def main():
         target_path(root, **scope)
         if args.command == "status":
             result = status(root, **scope)
+        elif args.command == "schedule":
+            if args.kind is None or args.course is None or args.mode is None:
+                raise ValueError("schedule requires --kind, --course and --mode")
+            result = save_schedule(root, args.kind, args.course, args.mode,
+                                  confirmed=args.confirm)
         elif args.command == "defer":
             result = defer(root, confirmed=args.confirm, **scope)
         else:
