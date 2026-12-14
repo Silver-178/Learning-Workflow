@@ -1,5 +1,9 @@
 # Learning Workflow
 
+<p align="center">
+  <img src="assets/logo.png" alt="Learning Workflow logo" width="160">
+</p>
+
 **Beyond answers. Built for structured learning.**
 
 Learning Workflow is an open-source, local-first learning workflow for AI agents.

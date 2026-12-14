@@ -1,5 +1,9 @@
 # Learning Workflow（中文说明）
 
+<p align="center">
+  <img src="assets/logo.png" alt="Learning Workflow logo" width="160">
+</p>
+
 **不止于问答，而是系统学习。**
 
 Learning Workflow 是一个开源、本地优先的 AI Agent 结构化学习工作流。
