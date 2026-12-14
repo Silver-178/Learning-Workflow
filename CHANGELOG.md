@@ -8,6 +8,21 @@ is described in [docs/versioning.md](docs/versioning.md).
 
 Nothing yet.
 
+## [0.2.0] - 2026-12-14
+
+A feature release adding autonomous no-materials study, single-source course master-plan alignment, and multi-platform output quality verification while keeping existing SQLite state (`PRAGMA user_version=1`), FSRS scheduling, grading, and onboarding contracts backward-compatible.
+
+### Added
+
+- **Autonomous no-materials and partial-materials study (`scripts/course_plan.py`, `shared/autonomous-study.md`)**: supports `with_materials`, `partial_materials`, and `no_materials` modes; requires curated authoritative external sources (`textbook`, `university-course`, `paper`, `official-docs`, `reference`) with URL/locator provenance, cross-check status, and strict epistemic separation (`verified` with source refs vs. `inferred` vs. `disputed`).
+- **Single authoritative course master plan & 5-point alignment (`study.py master-plan`, `study.py align`)**: stores one `data/<kind>/<course>/course_plan.json` per course with unit prerequisite DAG validation, protected `objective`/`exam_scope`/`target_date`/`material_mode` change guard (`--allow-scope-change`), read-only 5-point pre-task alignment, and 5-tier precedence (`request` > `course_config` > `course_plan` > `global_defaults` > `workflow_defaults`).
+- **External assessment provenance & plan-ordered scheduling (`scripts/study.py`)**: `freeze` accepts `source.kind = "external"` with `verified` or `cross-checked` status and URL/locator/page provenance; `plan` orders unmastered concepts by the knowledge map and prioritizes exam-scope core units in exam mode without mutating FSRS.
+- **Multi-platform output quality gate (`scripts/output_quality.py`, `study.py check-output`, `shared/output-standards.md`)**: validates encoding, structure, tables, math/links/Mermaid syntax, platform compatibility (`obsidian`, `word`, `markdown`, `plain_text`), alignment/citations, and content integrity, including real `.md` and `.docx` file read-back checks.
+
+### Verification boundary
+
+- Automated tests cover all three material modes, DAG/conflict/scope guards, 5-tier precedence, multi-platform `.md`/`.docx` read-back checks, and end-to-end loops. Real-world web retrieval quality, native client Skill loading, and long-term learning outcomes remain host- and learner-dependent.
+
 ## [0.1.5] - 2026-12-10
 
 A compatible feature update focused on first-use setup and course continuity.

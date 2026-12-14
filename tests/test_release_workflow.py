@@ -71,3 +71,12 @@ def test_v015_release_notes_are_present():
     assert 'independent course onboarding' in notes
     assert 'Existing course databases' in notes
     assert 'local-only' in notes
+
+
+def test_v020_release_notes_are_present():
+    sys.path.insert(0, str(ROOT / 'scripts'))
+    from publish_release import release_notes
+    notes = release_notes(ROOT, 'v0.2.0')
+    assert 'no-materials' in notes.lower()
+    assert 'course master plan' in notes.lower()
+    assert 'output quality' in notes.lower()

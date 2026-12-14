@@ -1,8 +1,10 @@
 # Learning Workflow（中文说明）
 
+
 <p align="center">
   <img src="assets/logo.png" alt="Learning Workflow logo" width="160">
 </p>
+
 
 **不止于问答，而是系统学习。**
 
@@ -24,12 +26,12 @@ Learning Workflow 是一个开源、本地优先的 AI Agent 结构化学习工�
 
 **它做了三件单靠提示词做不到的事：**
 
-1. **双通道，同一套契约。** `professional-study` 面向课程与考试，
-   `programming-study` 面向代码练习。两者共享同一套教学顺序且互斥，一次只加载一个。
-2. **可以相信的状态。** 每门课一个 SQLite 库，FSRS 间隔复习，出题先冻结，
-   换一个进程仍能恢复。记录只来自你的真实作答，不来自模型的印象。
-3. **不绑定客户端。** 内核不出现任何客户端名称；各客户端的接入说明在
-   [`adapters/`](adapters/README.md)，且**均未声称可以自动安装**。
+1. **双通道，同一套契约，兼顾有资料与无资料自主学习。** `professional-study`
+   面向课程与考试，`programming-study` 面向代码练习。两者共享同一套教学顺序，
+   支持**有资料**、**部分资料**与**无资料**（主动检索权威来源并交叉验证、区分已验证/推断/争议）三种模式。
+2. **可以相信的状态与单一权威总规划。** 每门课一个 SQLite 库加一份唯一
+   `course_plan.json`，任务前五项 `align` 对齐、考试范围变更受保护、FSRS 间隔复习、出题先冻结、跨进程恢复。
+3. **多平台输出质检与客户端中立。** 内置 `check-output` 按 Obsidian、Word（`.docx`）、Markdown 与纯文本适配并做真实文件读回验收；各客户端的接入说明在 [`adapters/`](adapters/README.md)，且**均未声称可以自动安装**。
 
 ## 快速开始
 
@@ -62,18 +64,18 @@ python examples/programming-course/run.py
 
 ## 一次学习的流程
 
-1. 先用 `report` / `plan` 恢复上次停在哪里。
-2. 根据你的既有证据，决定讲解、回忆还是测评。
+1. 先用 `align`、`report` / `plan` 对齐单一总规划、知识地图、现有资料、状态与偏好。
+2. 根据你的既有证据，决定讲解、回忆还是测评（基于本地资料或交叉验证的外部来源）。
 3. 出题前冻结题目与评分标准。
 4. 你作答之后才评分，评分对冻结标准。
 5. 错题变成：错因诊断 → 更小的提示 → 新变式 → 延迟复测。
-6. 结束时给出回执与下一个具体动作。
+6. 产出讲义或文档经 `check-output` 真实读回验收后，给出回执与下一个具体动作。
 
 纯讲解也是有效的一次学习，不会硬造测评记录。
 
 ## 首次使用设置
 
-安装后可先设置通用偏好，也可直接开始学科。每门新学科独立引导：试题需求及风格、PDF/PPT/教材及资料范围、讲义与试题格式。已有通用偏好可确认沿用，不重复提问；学科独立保存配置、学习经验和引导状态，返回该学科时自动恢复。通用配置在 memory/local/LEARNING_PREFERENCES.json，学科记忆在 memory/local/courses/，原有学习记录不变。允许按学科暂缓、修改或有意共享知识，不混合成绩与资料。详见 [首次使用引导](docs/onboarding.md)。
+安装后可先设置通用偏好，也可直接开始学科。每门新学科独立引导试题需求及风格、PDF/PPT/教材及资料范围、讲义与试题格式。已有通用偏好可确认沿用，不重复提问；学科独立保存配置、学习经验和引导状态，返回该学科时自动恢复。通用配置在 memory/local/LEARNING_PREFERENCES.json，学科记忆在 memory/local/courses/，原有学习记录不变。允许按学科暂缓、修改或有意共享知识，不混合成绩与资料。详见 [首次使用引导](docs/onboarding.md)。
 
 ## 数据放在哪里
 
@@ -89,18 +91,15 @@ python examples/programming-course/run.py
 
 ## 平台状态
 
-| 平台 | 行为 | 状态 |
+| 平台 | 已完成的验证 | 状态 |
 |---|---|---|
-| Windows 11 + Python 3.13 | 安装、测试、体检、两条闭环 | **本机与 CI 均已验证** |
-| Windows + Python 3.12 | 完整测试矩阵 | **CI 已验证** |
-| Ubuntu + Python 3.12 / 3.13 | 测试、依赖检查、安装生命周期 | **CI 已验证** |
-| macOS + Python 3.12 / 3.13 | 测试、依赖检查、安装生命周期 | **CI 已验证** |
+| Windows 11 + Python 3.13 | v0.2.0 本机：406 项通过、7 项跳过、0 项失败；依赖、体检、两个示例、隐私扫描和可复现预览制品验证均通过。 | **v0.2.0 本机已验证** |
+| Windows + Python 3.12 | 此前跨平台基线 | **尚未针对 v0.2.0 重跑** |
+| Ubuntu + Python 3.12 / 3.13 | 此前跨平台基线 | **尚未针对 v0.2.0 重跑** |
+| macOS + Python 3.12 / 3.13 | 此前跨平台基线 | **尚未针对 v0.2.0 重跑** |
 
 [GitHub Actions 运行 48261083940](https://github.com/Silver-178/Learning-Workflow/actions/runs/48261083940)
-已完成，**12/12 个 job 全部通过**，覆盖 Windows、Ubuntu 与 macOS。
-这验证了自动化测试、制品、隐私、依赖与安装生命周期；
-接收方客户端的原生 Skill 加载以及真实学习者效果仍未验证。
-详见 [docs/platform-compatibility.md](docs/platform-compatibility.md)。
+已完成，早期版本基线为 12/12 个 job 通过。v0.2.0 尚未运行新一轮跨平台 CI。接收方客户端的原生 Skill 加载与真实学习者效果仍未验证。详见 [docs/platform-compatibility.md](docs/platform-compatibility.md)。
 
 ## 更新与卸载
 

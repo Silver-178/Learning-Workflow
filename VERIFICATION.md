@@ -13,6 +13,9 @@ of a claim here means it was not verified.
 
 ## Recorded results
 
+- Local suite for v0.2.0 on Windows 11 with CPython 3.13.17: **406 passed, 7 skipped, 0 failed** (including all v0.2.0 autonomous-study, master-plan/alignment, and multi-platform output-quality tests plus all single-`SKILL.md` entry checks after removing the leftover untracked `dist/v015-a/extracted` scratch directory).
+- `pip check`, `scripts/doctor.py` (`PASS`), `scripts/hygiene_check.py . --json` (`PASS`, 153 files scanned, 0 findings), and both `examples/professional-course/run.py` and `examples/programming-course/run.py` passed.
+- Reproducible v0.2.0 preview release build in a clean temporary directory (excluding `.git` and local `dist/`) produced byte-identical archives (`file_count=163`), and both `build_release.py` check and `verify_release.py` returned `PASS`.
 - Local suite after the v0.1.0 version migration: **361 passed, 5 skipped,
   0 failed** on Windows 11 with CPython 3.13.17.
 - `pip check`, `scripts/doctor.py` and the version-floor check passed.

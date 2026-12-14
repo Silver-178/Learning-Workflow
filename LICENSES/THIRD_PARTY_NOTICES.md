@@ -11,7 +11,7 @@ It covers the work authored for this project:
 
 | Area | Examples |
 |---|---|
-| Agent instructions | `SKILL.md`, `AGENTS.md`, `references/`, `shared/routing.json`, `shared/runtime-guide.md`, `shared/assessment-rules.md`, `shared/state-contract.md` |
+| Agent instructions | `SKILL.md`, `AGENTS.md`, `references/`, `shared/routing.json`, `shared/runtime-guide.md`, `shared/assessment-rules.md`, `shared/state-contract.md`, `shared/autonomous-study.md`, `shared/output-standards.md` |
 | Scripts | `scripts/*.py` |
 | Tests | `tests/*.py` |
 | Examples | `examples/**` |

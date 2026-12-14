@@ -11,9 +11,11 @@ client (any agent)
    ▼
 SKILL.md ──► references/{professional,programming}-study.md   ← one at a time
    │              │
-   │              └──► shared/{learning-core,assessment-rules,runtime-guide}.md
+   │              └──► shared/{learning-core,autonomous-study,output-standards,assessment-rules,runtime-guide}.md
    ▼
 scripts/study.py  ── the only writer of learning state
+   ├── scripts/course_plan.py    single master plan, source governance & 5-point align
+   ├── scripts/output_quality.py multi-platform output check & real file/DOCX read-back
    ├── scripts/grade.py          frozen public-test execution
    ├── scripts/course_context.py historical anchors (read-only)
    ├── scripts/blueprint.py      lesson structure validation (pure)
@@ -56,6 +58,17 @@ read. There is no second copy of the truth to drift.
 
 FSRS scheduling lives in the same database. Delayed re-checks are scheduled, not
 simulated: a review that is not due cannot be marked done.
+
+When a course defines a master plan, it lives in one file per course:
+`data/<kind>/<course>/course_plan.json` (validated and written atomically by
+`scripts/course_plan.py`). It holds `material_mode` (`with_materials`,
+`partial_materials`, or `no_materials`), protected goals and exam scope, curated
+sources with epistemic status (`verified`, `inferred`, `disputed`), the unit
+prerequisite DAG (`knowledge_map`), conflicts, and knowledge gaps.
+`study.py align` performs a read-only 5-point check before teaching, and
+`study.py check-output` (`scripts/output_quality.py`) validates generated
+handouts and `.md`/`.docx` files against the resolved target platform
+(`obsidian`, `word`, `markdown`, or `plain_text`).
 
 ## Execution boundary
 

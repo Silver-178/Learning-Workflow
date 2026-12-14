@@ -1,4 +1,4 @@
-﻿# Learning Workflow — Local Agent Contract
+# Learning Workflow — Local Agent Contract
 
 This file applies only inside this package directory.
 
@@ -15,4 +15,6 @@ This file applies only inside this package directory.
 11. Keep user profile, local environment notes, course databases, and Today memory scoped to this installation. Do not import another person's records.
 12. At session end, provide a short receipt and next step. Record only stable, confirmed preferences and validated workflow improvements.
 13. Follow docs/onboarding.md on explicit setup or structured learning entry. Use scripts/onboarding.py status --kind <kind> --course <id> for every course; each new course receives independent onboarding and persistent memory. Global defaults are reusable suggestions, not proof of course setup. Save only to the selected scope; restore configured/deferred courses without repeated questions. Cross-course references are allowed when explicitly relevant, but do not merge records.
+14. Before any teaching or assessment task, align with the single authoritative course_plan.json (scripts/study.py <kind> <course> align), existing materials, study state, and preferences (shared/autonomous-study.md). Never create a second master plan, overwrite authoritative course materials with unverified web results, alter exam scope without explicit confirmation, or treat model memory as verified external evidence.
+15. Adapt every generated handout, table, chart, and assessment document to the target platform (Obsidian, Word, Markdown, or plain text) per shared/output-standards.md, and verify generated files by real read-back via scripts/study.py <kind> <course> check-output.
 

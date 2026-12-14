@@ -1,4 +1,4 @@
-# First-use setup / 首次使用引导 (v0.1.5)
+# First-use setup / 首次使用引导 (v0.2.0)
 
 Use the learner's language. One shared learning workflow, with independent
 course onboarding and course memory. No separate agent, database service, or
@@ -15,7 +15,9 @@ security sandbox is required. Ordinary questions do not trigger an interview.
   identity is ambiguous. Never create a fresh ID for each chapter/session.
   Run `scripts/onboarding.py status --kind professional --course biology`
   (substitute actual kind and ID). This checks only that course and global
-  defaults. Then restore the same course's study.py report/plan.
+  defaults. Then run scripts/study.py <kind> <course> align to reconcile the
+  single course master plan, knowledge map, existing materials, study state
+  and preferences before restoring the same course's report/plan.
 - A new or incomplete course needs its own short interview, even months after
   another course was configured. Its missing fields are based on its own
   confirmed answers, not the global defaults. Offer existing reusable defaults
@@ -35,9 +37,8 @@ Suggested Chinese wording (adapt to scope and prior answers):
 1. 这门课需要试题或练习吗？每次学习后都出题、仅在你要求时出题，还是只讲解？
    如果需要，题型、数量、难度、考试风格、评分方式、考试范围及答案展示时机有什么要求？
 2. 这门课有哪些教材、讲义、PDF、PPT/PPTX、Word、真题或参考答案？
-   以现有资料为主，还是允许标注出处的外部补充？没有资料也可以。
-3. 这门课的讲义和试题分别希望用什么格式及排版？例如聊天文字、Markdown、
-   PDF、Word、PPT、Jupyter Notebook；是否需要双语、图示、独立答案、分值？
+   属于**有资料**（课程材料为主）、**部分资料**（材料 + 外部补齐缺口），还是**无资料**（由工作流主动检索权威文献/公开课/官方文档并交叉验证后建体系）？
+3. 这门课的讲义和试题分别希望用什么目标平台与格式？例如 **Obsidian**、**Word**（DOCX）、标准 **Markdown** 或**纯文本**（或聊天文字、PDF/PPT/Notebook）；是否需要双语、图示、独立答案、分值？
    已有通用格式可直接确认沿用，也可单独修改。
 
 For installation-wide setup, ask the same categories as reusable preferences,
@@ -65,7 +66,7 @@ Commands (run from the project root; pass UTF-8 JSON on stdin for save/remember)
 - `scripts/onboarding.py status` reads global defaults without writing.
 - `scripts/onboarding.py save --confirm` saves confirmed global defaults.
 - `scripts/onboarding.py defer --confirm` defers only the global interview.
-- `scripts/onboarding.py status --kind professional --course biology` reads that course.
+- `scripts/onboarding.py status --kind professional --course biology` reads that course's confirmed preferences and memory.
 - `scripts/onboarding.py save --kind professional --course biology --confirm`
   merges confirmed course fields. Omitted fields stay unchanged, JSON null
   explicitly clears a field. To adopt a suggested default, save that value
@@ -104,7 +105,8 @@ actual study.py database remains the authority for assessment evidence.
 ## 4. Apply and keep moderate isolation
 
 Precedence: current explicit request overrides course defaults, which override
-reusable global defaults, which override ordinary workflow defaults. Safety,
+the course master plan (`course_plan.json`) & existing authoritative materials,
+which override reusable global defaults, which override ordinary workflow defaults. Safety,
 frozen assessment contracts and evidence rules always apply. Before the
 interview is complete, reusable global defaults may be used for the current
 session, but do not mark the course as configured. No automatic cross-course
@@ -117,8 +119,10 @@ Global: memory/local/LEARNING_PREFERENCES.json plus the existing PROFILE.md,
 ENVIRONMENT.json and EXPERIENCE.md. Course: memory/local/courses/<kind>/<course>.json
 holds its own onboarding status, confirmed preferences and curated memory.
 Assessment records, mistakes and review state remain in the existing
-data/<kind>/<course>/study.sqlite3; no migration or new database required.
-All runtime memory is ignored by Git and excluded from release archives.
+`data/<kind>/<course>/study.sqlite3` (schema v1). The separate
+`course_plan.json` stores curriculum structure and source governance, not
+attempts, grades or FSRS state. All runtime memory and course data are ignored
+by Git and excluded from release archives.
 Existing installations without a course configuration receive the interview
 on first use of that course; global preferences and course histories are kept.
 No global hooks, background monitoring, automatic model calls or account edits.

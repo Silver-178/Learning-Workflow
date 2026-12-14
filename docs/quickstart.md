@@ -46,9 +46,13 @@ data/professional/biology-101/materials/ch1.md
 .venv/Scripts/python.exe scripts/coach_adapter.py biology-101 setup     # Windows
 .venv/bin/python scripts/coach_adapter.py biology-101 setup             # macOS/Linux
 
-# 3. ask for state, then plan
+# 3. optional: create/inspect the single course master plan, then align before studying
+.venv/Scripts/python.exe scripts/study.py professional biology-101 align
 .venv/Scripts/python.exe scripts/study.py professional biology-101 report
 .venv/Scripts/python.exe scripts/study.py professional biology-101 plan
+
+# 4. optional: validate generated handouts or exported .md/.docx files
+.venv/Scripts/python.exe scripts/output_quality.py --platform obsidian --file data/professional/biology-101/outputs/ch1.md --kind professional --course biology-101
 ```
 
 Course IDs are lowercase. Each course gets its own `study.sqlite3`.

@@ -6,9 +6,9 @@ description: Use when the learner explicitly asks to learn programming, practice
 
 Before teaching, restore the selected course's onboarding status and memory using scripts/onboarding.py status --kind <kind> --course <id> and docs/onboarding.md. New courses receive independent setup; do not reuse another course's material inventory or progress. Shared defaults and intentional cross-course connections remain available.
 
-Read shared/learning-core.md and shared/assessment-rules.md. Follow shared/runtime-guide.md for commands and JSON contracts.
+Read shared/learning-core.md, shared/autonomous-study.md, shared/output-standards.md, and shared/assessment-rules.md. Follow shared/runtime-guide.md for commands and JSON contracts.
 
-Start with the learner's chosen language, topic, level, and goal. Read scripts/study.py report and plan for the selected course before continuing. Use a lowercase course ID and keep each course isolated.
+Start with the learner's chosen language, topic, level, and goal. Run scripts/study.py programming <course> align, report, and plan before continuing so the master plan, knowledge map, existing materials/tests, learner state, and preferences stay aligned. Supports with_materials, partial_materials, and no_materials modes (in no-materials mode, build the single course_plan.json from cross-checked official docs, textbooks, or university courses before teaching). Use a lowercase course ID and keep each course isolated.
 
 Teach the underlying concept, execution model, examples, and code tracing. Move from guided examples to partially completed exercises and then independent work with progressively fewer hints. Do not write the answer to an explicitly independent exercise.
 
@@ -20,4 +20,4 @@ After a failed attempt, diagnose the evidence, provide a targeted remedy, create
 
 Use Exercism practice material when present, or create public tests under data/programming/<course-id>/public-tests/. A different test hash is necessary but does not prove semantic independence; the learner or tutor must review the new task.
 
-End each session with a concise receipt: topics covered, evidence, unresolved issues, due review, and the next entry point. Update the local memory profile only for stable preferences the learner explicitly confirms. Record environment facts only when directly observed.
+End each session by validating any generated notes or outputs via `scripts/study.py programming <course> check-output` (with real file read-back when written to disk), and provide a concise receipt: topics covered, evidence, unresolved issues, due review, and the next entry point. Update the local memory profile only for stable preferences the learner explicitly confirms. Record environment facts only when directly observed.

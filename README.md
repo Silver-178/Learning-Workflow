@@ -1,8 +1,10 @@
 # Learning Workflow
 
+
 <p align="center">
   <img src="assets/logo.png" alt="Learning Workflow logo" width="160">
 </p>
+
 
 **Beyond answers. Built for structured learning.**
 
@@ -13,7 +15,7 @@ teaching rules plus small deterministic scripts — not a hosted service or a ch
 
 ## First-use setup
 
-After installation, ask your agent to set up Learning Workflow or start a course. Each new course gets its own interview about practice, question style, available materials and lecture/assessment formats. Reusable global defaults reduce repeated questions; confirmed course preferences and curated memory are stored independently and restored on return. Deferral and changes are scoped. See [first-use setup](docs/onboarding.md).
+After installation, ask your agent to set up Learning Workflow or start a course. Each new course gets its own interview about practice, available materials and lecture/assessment formats. Reusable global defaults reduce repeated questions; confirmed course preferences and curated memory are stored independently and restored on return. See [first-use setup](docs/onboarding.md).
 
 ## Who is it for?
 
@@ -30,17 +32,21 @@ AI answers, exam results or learning gains.
 
 **Three things it does that a prompt alone does not:**
 
-1. **Two learning tracks, one contract.** `professional-study` for course
-   material and exam prep, `programming-study` for code practice. They share a
-   single teaching sequence and are mutually exclusive, so a session never
-   blunders between them.
-2. **State you can trust.** One SQLite database per course, FSRS spaced review,
-   questions frozen before you answer them, and a session you can resume in a
-   new process. The record is built from your actual attempts, never from a
-   model's impression of them.
-3. **Agent-neutral.** The same core works in any client that can read files.
-   Per-client notes live in [`adapters/`](adapters/README.md); none of them is
-   claimed to install the skill automatically.
+1. **Two learning tracks, one contract ? with or without local materials.**
+   `professional-study` for course material and exam prep, `programming-study`
+   for code practice. Both share one teaching sequence and support
+   `with_materials`, `partial_materials`, and autonomous `no_materials` study
+   (cross-checked authoritative sources, knowledge map DAG, verified vs.
+   inferred vs. disputed epistemic tags).
+2. **State and master plan you can trust.** One SQLite database and one
+   authoritative `course_plan.json` per course, FSRS spaced review, pre-task
+   5-point `align` checks, protected exam scope, questions frozen before you
+   answer, and cross-process resume.
+3. **Multi-platform output quality & agent-neutral core.** Built-in output
+   verification (`check-output`) adapts and read-back-checks Obsidian, Word
+   (`.docx`), standard Markdown, and plain text deliverables. Per-client notes
+   live in [`adapters/`](adapters/README.md); none is claimed to install
+   automatically.
 
 ## Quick start
 
@@ -76,13 +82,13 @@ state machine runs; they are not evidence of learning outcomes.
 
 ## What a session looks like
 
-1. `report` then `plan` restore where you stopped.
-2. You get explanation, or recall, or an assessment — chosen from your evidence.
+1. `align`, `report`, then `plan` restore state and verify the single course master plan, knowledge map, materials, and preferences.
+2. You get explanation, or recall, or an assessment — chosen from your evidence (with local materials or cross-checked external sources).
 3. Before an assessment, the question and its criteria are frozen.
 4. You answer. Only then is it graded, against the frozen criteria.
 5. A mistake becomes a diagnosis, a smaller hint, a new variant, and a delayed
    re-check.
-6. The session ends with a receipt and the next concrete action.
+6. Any generated handout or document passes `check-output` (with real file read-back), and the session ends with a receipt and the next concrete action.
 
 Pure explanation is a valid session. It does not manufacture an assessment
 record.
@@ -120,18 +126,15 @@ LICENSES/             third-party notices and licence texts
 
 ## Platform status
 
-| Platform | Behaviour | Status |
+| Platform | Evidence actually completed | Status |
 |---|---|---|
-| Windows 11 + Python 3.13 | install, tests, doctor, both loops | **verified locally and in CI** |
-| Windows + Python 3.12 | full test matrix | **verified in CI** |
-| Ubuntu + Python 3.12 / 3.13 | tests, dependency checks, install lifecycle | **verified in CI** |
-| macOS + Python 3.12 / 3.13 | tests, dependency checks, install lifecycle | **verified in CI** |
+| Windows 11 + Python 3.13 | v0.2.0 local: 406 passed, 7 skipped, 0 failed; pip check, doctor, both examples, hygiene scan and reproducible preview-artifact verification. | **v0.2.0 locally verified** |
+| Windows + Python 3.12 | Previous cross-platform baseline | **not yet re-run for v0.2.0** |
+| Ubuntu + Python 3.12 / 3.13 | Previous cross-platform baseline | **not yet re-run for v0.2.0** |
+| macOS + Python 3.12 / 3.13 | Previous cross-platform baseline | **not yet re-run for v0.2.0** |
 
 [GitHub Actions run 48261083940](https://github.com/Silver-178/Learning-Workflow/actions/runs/48261083940)
-completed with **12/12 jobs passing** across Windows, Ubuntu and macOS. This verifies
-the automated test, artifact, hygiene, dependency and installation-lifecycle checks;
-native skill loading in recipient clients and real-learner outcomes remain unverified.
-See [docs/platform-compatibility.md](docs/platform-compatibility.md) for the evidence.
+completed with 12/12 jobs passing for an earlier release baseline. Cross-platform CI for v0.2.0 has not yet run. Native skill loading in recipient clients and real-learner outcomes also remain unverified. See [docs/platform-compatibility.md](docs/platform-compatibility.md) for the evidence.
 
 ## Update and uninstall
 

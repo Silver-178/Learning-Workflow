@@ -19,10 +19,7 @@ and lecture/assessment formats; offer existing defaults for confirmation rather
 than repeat known answers. Restore configured courses without interviewing again.
 Deferral is scoped to one course or global setup. Save confirmed course
 preferences and curated course memory via onboarding.py, not shared source.
-Use course-specific report/plan for actual progress. Share general preferences
-and explicitly relevant cross-course knowledge, not unrelated materials,
-attempts or memory by default. The current request and safety/evidence rules
-take precedence. Ordinary factual questions never trigger this setup.
+Use course-specific `align`, `report`, and `plan` for actual progress and single-source master-plan alignment. Follow `shared/autonomous-study.md` for `with_materials`, `partial_materials`, and `no_materials` modes: precedence is current explicit request → course config → course master plan & existing authoritative materials → global defaults → workflow defaults. Share general preferences and explicitly relevant cross-course knowledge, not unrelated materials, attempts or memory by default. The current request and safety/evidence rules take precedence. Ordinary factual questions never trigger this setup.
 
 ## 1. Pick exactly one workflow
 
@@ -37,20 +34,20 @@ Never load both. Never activate this workflow for an ordinary question.
 | Level | Meaning | When the condition holds |
 |---|---|---|
 | **P0 — always** | The chosen workflow and `shared/learning-core.md` are mandatory before any teaching. | Every learning turn. If you have not read them, you are not ready to answer. |
-| **P1 — stage-bound** | The resources, scripts and checks the current stage requires must actually run. | `report` and `plan` before choosing material; `concept` before a new topic; `freeze` before an assessment; `submit` for the learner's real answer; `remedy` after a failed attempt. |
-| **P2 — conditional** | Supplementary modules, executed only when their condition is true. | `shared/assessment-rules.md` when grading; `shared/runtime-guide.md` when you need a command or JSON contract; the coach adapter when course material must be extracted. |
+| **P1 — stage-bound** | The resources, scripts and checks the current stage requires must actually run. | `align`, `report` and `plan` before choosing material; `master-plan` when creating or updating the course plan; `concept` before a new topic; `freeze` before an assessment; `submit` for the learner's real answer; `remedy` after a failed attempt; `check-output` before delivering generated study documents. |
+| **P2 — conditional** | Supplementary modules, executed only when their condition is true. | `shared/autonomous-study.md` when organizing no-materials/partial-materials retrieval, conflicts or master plan; `shared/output-standards.md` when producing handouts/tables/charts; `shared/assessment-rules.md` when grading; `shared/runtime-guide.md` when you need a command or JSON contract; the coach adapter when course material must be extracted. |
 
 Do not load unrelated courses, the other workflow, or the whole upstream tree.
 
 ## 3. Teaching contract — seven steps
 
-1. **Restore** — run the course's `report` then `plan` before choosing new material.
+1. **Restore & Align** — run `align` (checking master plan, knowledge map, existing materials, study state, and preferences), then the course's `report` and `plan` before choosing new material. In no-materials or partial-materials mode, build/update the single `course_plan.json` from cross-checked authoritative sources first.
 2. **Select** — from existing evidence decide: explain, recall, or assess. Unlearned material is explained first; learned material is recalled first.
 3. **Freeze** — before an assessment, freeze the question, its source and its rubric or public-test hash.
 4. **Submit** — present only the question and wait for the learner's real answer. Ask them to confirm solo / hinted / assisted.
 5. **Record** — write the attempt through `scripts/study.py`. This is the only authoritative writer.
 6. **Remedy** — diagnose from evidence, give the smallest sufficient hint, build a genuinely different variant, schedule delayed retesting. Keep the original attempt immutable.
-7. **Receipt** — end with what was covered, the actual assessment evidence, unresolved errors, due reviews, and the next concrete action.
+7. **Receipt & Output Check** — validate any generated handout, table, diagram, or exported file against `shared/output-standards.md` via `check-output` (with real file read-back when written to disk), and end with what was covered, the actual assessment evidence, unresolved errors, due reviews, and the next concrete action.
 
 Pure explanation is a valid session and does **not** require manufacturing an assessment record.
 

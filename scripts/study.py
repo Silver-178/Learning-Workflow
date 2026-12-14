@@ -12,7 +12,9 @@ import unicodedata
 from coach_adapter import ROOT, bounded, normalize_course_id
 from blueprint import validate as validate_blueprint
 from course_context import context as course_history, existing_attempt_count
+from course_plan import SOURCE_TYPES, align as align_course, load_plan, save_plan
 from grade import consent_token, freeze_test, run_public
+from output_quality import check_output
 from fsrs import Card, Rating, Scheduler
 
 KINDS = {"professional","programming"}
@@ -52,6 +54,31 @@ def iso(t):
 def dt(s):
     return datetime.fromisoformat(s)
 def source_check(src):
+    if not isinstance(src,dict):
+        raise ValueError("unexpected or missing fields")
+    if src.get("kind")=="external":
+        keys(src,["kind","reference","verification"],["url","locator","page","source_type","retrieved_at","source_id"])
+        words(src["reference"],"source reference")
+        if src["verification"] not in {"verified","cross-checked"}:
+            raise ValueError("external assessment source must be verified or cross-checked")
+        if not any(src.get(k) is not None for k in ("url","locator","page")):
+            raise ValueError("external source requires url, locator, or page")
+        if "url" in src and src["url"] is not None:
+            u=words(src["url"],"source url",1000)
+            if not (u.startswith("http://") or u.startswith("https://")) or any(ch.isspace() for ch in u):
+                raise ValueError("invalid source url")
+        if "locator" in src and src["locator"] is not None:
+            words(src["locator"],"source locator",500)
+        if "page" in src and (type(src["page"]) is not int or src["page"]<1):
+            raise ValueError("invalid page")
+        if "source_type" in src and src["source_type"] not in SOURCE_TYPES:
+            raise ValueError("invalid external source_type")
+        if "retrieved_at" in src and src["retrieved_at"] is not None:
+            from datetime import date
+            date.fromisoformat(words(src["retrieved_at"],"retrieved_at",32))
+        if "source_id" in src and src["source_id"] is not None:
+            ident(src["source_id"])
+        return src
     keys(src,["kind","reference"],["page"])
     if src["kind"] not in {"material","ai-generated","ai-adapted","upstream","user"}:
         raise ValueError("source kind")
@@ -583,6 +610,17 @@ class Study:
             days=(date.fromisoformat(obj["exam_date"])-self.clock().date()).days
             if days<0:
                 raise ValueError("exam date is in the past")
+        course_plan=load_plan(self.root,self.kind,self.course)
+        order_index={}
+        core_priorities=set()
+        in_scope={}
+        if course_plan:
+            for unit in sorted(course_plan["knowledge_map"],key=lambda u:(u["order"],u["unit"])):
+                for idx,cid in enumerate(unit["concepts"]):
+                    order_index[cid]=(unit["order"],idx)
+                    in_scope[cid]=unit["in_exam_scope"]
+                    if unit["in_exam_scope"] and unit["priority"]=="core":
+                        core_priorities.add(cid)
         now=dt(self.now())
         queue=[]
         def add(kind,ref,concept=None,cost=5,due=None):
@@ -599,7 +637,8 @@ class Study:
                 continue
             add({"await-remedy":"diagnose-and-remedy","await-variant":"new-variant",
                  "await-delayed":"delayed-retest"}[status],m["attempt"],m["concept"],8,m["due"])
-        for c in r["concepts"]:
+        concepts_ordered=sorted(r["concepts"],key=lambda c:order_index.get(c["id"],(10**9,0))) if course_plan else r["concepts"]
+        for c in concepts_ordered:
             practice=c["practice_progress"]
             progression=c["mastery"] if practice is None else practice
             if progression==0:
@@ -618,12 +657,13 @@ class Study:
         # never mutates FSRS ratings or due dates.
         if mode=="exam":
             rank={"grade":0,"recall":1}
-            queue.sort(key=lambda x:(rank.get(x["action"],2),x["concept"] not in priorities))
+            effective_priorities=set(priorities) if "priority_concepts" in obj else (core_priorities if course_plan else set(priorities))
+            queue.sort(key=lambda x:(rank.get(x["action"],2),x["concept"] not in effective_priorities,not in_scope.get(x["concept"],True)))
         selected=[]; remaining=minutes
         for item in queue:
             if item["minutes"]<=remaining:
                 selected.append(item); remaining-=item["minutes"]
-        return {"kind":self.kind,"course":self.course,"mode":mode,"minutes":minutes,
+        result={"kind":self.kind,"course":self.course,"mode":mode,"minutes":minutes,
                 "days_to_exam":days,"tasks":selected,"estimated_remaining_minutes":remaining,
                 "deferred_count":len(queue)-len(selected),
                 "future_delayed":[{"attempt":m["attempt"],"due":m["due"]} for m in r["mistakes"] if m["due"] and dt(m["due"])>now],
@@ -631,16 +671,20 @@ class Study:
                            "pending_grades":len(r["pending_grades"]),"open_mistakes":sum(not m["status"].endswith("closed") for m in r["mistakes"]),
                            "recall_due":len(r["due"]),"mastery":{c["id"]:c["mastery"] for c in r["concepts"]}},
                 "formal_coding_isolation":False}
+        if course_plan:
+            result["master_plan"]={"revision":course_plan["revision"],"material_mode":course_plan["material_mode"],"goals":course_plan["goals"]}
+        return result
 
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("kind",choices=sorted(KINDS))
     p.add_argument("course")
-    p.add_argument("command",choices=["concept","freeze","question","submit","marking","grade","feedback","remedy","invalidate","report","plan","resume","check-lesson"])
+    p.add_argument("command",choices=["concept","freeze","question","submit","marking","grade","feedback","remedy","invalidate","report","plan","resume","check-lesson","master-plan","align","check-output"])
     p.add_argument("id",nargs="?")
     p.add_argument("--input",help="JSON file within project; '-' for stdin")
     p.add_argument("--trusted-code",action="store_true",help="explicit intent to execute trusted local practice only")
     p.add_argument("--consent",help="token printed for this exact submission; required in addition to --trusted-code")
+    p.add_argument("--allow-scope-change",action="store_true",help="explicit confirmation to modify protected master-plan goals or scope")
     a=p.parse_args()
     obj=None
     if a.input:
@@ -649,6 +693,22 @@ def main():
         result=validate_blueprint(obj)
         print(pack(result))
         raise SystemExit(0 if result["ok"] else 2)
+    if a.command=="check-output":
+        result=check_output(ROOT,obj,kind=a.kind,course=a.course)
+        print(pack(result))
+        raise SystemExit(0 if result["ok"] else 2)
+    if a.command=="master-plan":
+        if obj is not None:
+            result=save_plan(ROOT,a.kind,a.course,obj,allow_scope_change=a.allow_scope_change)
+        else:
+            loaded=load_plan(ROOT,a.kind,a.course)
+            result=loaded if loaded is not None else {"exists":False,"kind":a.kind,"course":normalize_course_id(a.course)}
+        print(pack(result))
+        return
+    if a.command=="align":
+        result=align_course(ROOT,a.kind,a.course,request_overrides=obj)
+        print(pack(result))
+        return
     if a.command=="resume":
         result=course_history(ROOT,a.kind,a.course,datetime.now(timezone.utc).date().isoformat(),
                               new_attempts=existing_attempt_count(ROOT,a.kind,a.course))
